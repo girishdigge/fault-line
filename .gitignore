@@ -1,0 +1,32 @@
+# Secrets: the OpenAI key lives only in a local .env file and is never committed.
+.env
+.env.*
+!.env.example
+
+# Dependencies and build output
+node_modules/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Test and tool output (may contain traces; never commit)
+test-results/
+playwright-report/
+blob-report/
+.cache/
+*.log
+logs/
+
+# Relate scratch stores and lock/auth side files (the packaged store data/faultline.rl IS committed)
+*.rl.tmp
+*.auth-token
+/tmp/
+scratch/
+
+# Local editor / OS files
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.kiro/settings/mcp.json
