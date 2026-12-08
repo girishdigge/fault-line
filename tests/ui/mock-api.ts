@@ -30,6 +30,8 @@ export interface MockOptions {
   onRequest?: (kind: "start" | "cancel", currentIdInBrowser: string | null, id: string | null) => void;
   /** Graph payload body (without id) per investigation id; default empty. */
   graphs?: Record<string, { nodes: unknown[]; edges: unknown[]; paths?: unknown[] }>;
+  /** HTTP status to return from the graph route for an investigation id (simulates a graph-loading failure). */
+  graphErrors?: Record<string, number>;
 }
 
 export async function mockApi(page: Page, opts: MockOptions): Promise<void> {
@@ -54,6 +56,8 @@ export async function mockApi(page: Page, opts: MockOptions): Promise<void> {
   });
   await page.route(/\/api\/investigations\/[^/]+\/graph$/, (r) => {
     const id = /investigations\/([^/]+)\/graph/.exec(r.request().url())?.[1] ?? "";
+    const failure = opts.graphErrors?.[id];
+    if (failure) return r.fulfill({ status: failure, json: { error: { code: "GRAPH_FAILED", message: "graph unavailable" } } });
     return r.fulfill({ json: { id, ...(opts.graphs?.[id] ?? { nodes: [], edges: [] }) } });
   });
 }

@@ -45,3 +45,12 @@ describe("DOC-02 docs", () => {
     expect(read("docs/limitations.md")).toMatch(/did not qualify under ADR-005/);
   });
 });
+
+describe("E2E script hygiene", () => {
+  it("test:e2e fails on an empty suite and no scratch spec remains", () => {
+    const scripts = (JSON.parse(read("package.json")) as { scripts: Record<string, string> }).scripts;
+    expect(scripts["test:e2e"]).toBe("playwright test");
+    expect(scripts["test:e2e"]).not.toMatch(/pass-with-no-tests/);
+    expect(existsSync(`${root}tests/e2e/zz.spec.ts`)).toBe(false);
+  });
+});

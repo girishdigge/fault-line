@@ -18,7 +18,7 @@
     "build": "npm run build --workspaces --if-present",
     "start": "node --import ./scripts/register-ts.mjs server/index.ts",
     "test": "vitest run",
-    "test:e2e": "playwright test --pass-with-no-tests",
+    "test:e2e": "playwright test",
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tests/ui/tsconfig.json --noEmit && tsc -p web/tsconfig.json --noEmit"
   },

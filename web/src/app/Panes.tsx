@@ -121,12 +121,24 @@ export function RightPane() {
   return (
     <div className="h-full overflow-y-auto p-3" data-testid="right-pane">
       <Heading>Graph and inspector</Heading>
-      {data ? (
+      {graph.isError ? (
+        <div className="rounded border border-destructive/50 p-3 text-sm" role="alert" data-testid="graph-error">
+          <p className="font-medium">The evidence graph could not be loaded</p>
+          <p className="text-muted-foreground">The investigation finished, but the graph request failed. The Findings panel is unaffected.</p>
+        </div>
+      ) : data && data.nodes.length === 0 ? (
+        <div className="rounded border border-border p-3 text-sm" data-testid="graph-graphless">
+          <p className="font-medium">No evidence graph for this investigation</p>
+          <p className="text-muted-foreground">
+            This investigation returned aggregate or comparison results rather than connected graph elements. Its findings and results are available in the Findings panel. Graph relationships are shown when the underlying evidence paths are returned.
+          </p>
+        </div>
+      ) : data ? (
         <div className="flex flex-col gap-2">
           <p className="text-sm" data-testid="graph-summary">
             {data.nodes.length} nodes · {data.edges.length} edges
           </p>
-          {data.nodes.length > 0 ? <EvidenceGraph graph={data} /> : null}
+          <EvidenceGraph graph={data} />
         </div>
       ) : (
         <p className="text-sm text-muted-foreground" data-testid="graph-empty">

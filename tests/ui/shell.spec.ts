@@ -53,8 +53,9 @@ for (const vp of VIEWPORTS) {
       await expect(steps.nth(1)).toContainText("discover_site_dependencies");
       await expect(steps.nth(2)).toContainText("inspect_product_declaration");
       await expect(page.getByTestId("run-state")).toContainText("COMPLETED");
-      // Done: the graph query runs under this investigation's key and shows registry counts only.
-      await expect(page.getByTestId("graph-summary")).toContainText("0 nodes · 0 edges");
+      // Done: the graph query runs under this investigation's key; an empty registry shows the graphless explanation, not a broken graph.
+      await expect(page.getByTestId("graph-graphless")).toContainText("No evidence graph for this investigation");
+      await expect(page.getByTestId("graph-summary")).toHaveCount(0);
     });
   });
 }

@@ -1,8 +1,8 @@
 // Evidence graph (requirements 10.1-10.4; U-18..U-23). React Flow over registry elements only, in stored direction:
 // every arrow runs from startElementId to endElementId. Layered left to right with direction-aware handles.
-import { BaseEdge, Controls, EdgeLabelRenderer, getBezierPath, Handle, MarkerType, Position, ReactFlow, type Edge, type EdgeProps, type Node, type NodeProps } from "@xyflow/react";
+import { BaseEdge, Controls, EdgeLabelRenderer, getBezierPath, Handle, MarkerType, Position, ReactFlow, useReactFlow, useViewportStore, type Edge, type EdgeProps, type Node, type NodeProps } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef, type MutableRefObject } from "react";
 import { select, useWorkbench, type GraphSelection } from "@/lib/store";
 import { layout, litElements, NODE_H, NODE_W, ROLE_TITLE, type GraphData, type GraphEdge, type GraphNode, type NodeRole } from "./graph-view";
 type NodeData = { label: string; role: NodeRole; lit: boolean; selected: boolean; onSelect: () => void };
@@ -68,6 +68,31 @@ function nodeSelection(n: GraphNode, title: string): GraphSelection {
 function edgeSelection(e: GraphEdge, labels: Map<string, string>): GraphSelection {
   return { kind: "graphElement", elementId: e.elementId, title: e.type, element: e, direction: { start: labels.get(e.startElementId) ?? e.startElementId, end: labels.get(e.endElementId) ?? e.endElementId } };
 }
+// React Flow 13 reads a bare number as pixels (floored), so the old `padding: 0.08` was 0 px and fitted nodes flush to the
+// pane edge. An explicit pixel margin keeps node borders, shadows and edge labels clear of the edge.
+const FIT = { padding: "16px", duration: 0 } as const;
+/**
+ * Fits the graph to the measured pane (not the browser window) once the pane has a real size, and again whenever the
+ * pane is resized or new graph data arrives, until the user pans or zooms. The `fitView` prop alone fits only once at
+ * initialisation, so a later resizable-panel change or a scrollbar appearing in the right pane left the rightmost
+ * (registrant) column clipped. fitView() queues itself until nodes are measured, and it never changes the pane size,
+ * so there is no fit/resize loop.
+ */
+function AutoFit({ graph, userMoved }: { graph: GraphData; userMoved: MutableRefObject<boolean> }) {
+  const { fitView } = useReactFlow();
+  const width = useViewportStore((s) => s.width);
+  const height = useViewportStore((s) => s.height);
+  const last = useRef<GraphData | null>(null);
+  useEffect(() => {
+    if (last.current !== graph) {
+      last.current = graph;
+      userMoved.current = false;
+    }
+    if (width <= 0 || height <= 0 || userMoved.current) return;
+    void fitView(FIT);
+  }, [width, height, graph, fitView, userMoved]);
+  return null;
+}
 export function EvidenceGraph({ graph }: { graph: GraphData }) {
   const wb = useWorkbench();
   const selectedId = wb.selection?.kind === "graphElement" ? wb.selection.elementId : null;
@@ -100,6 +125,7 @@ export function EvidenceGraph({ graph }: { graph: GraphData }) {
       data: { type: e.type, start: e.startElementId, end: e.endElementId, lit: on, selected: selectedId === e.elementId, onSelect: () => select(edgeSelection(e, labels)) },
     };
   });
+  const userMoved = useRef(false);
   return (
     <div className="h-[420px] w-full rounded border border-border" data-testid="graph" aria-label="Evidence graph">
       <ReactFlow
@@ -108,7 +134,11 @@ export function EvidenceGraph({ graph }: { graph: GraphData }) {
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
         fitView
-        fitViewOptions={{ padding: 0.08 }}
+        fitViewOptions={FIT}
+        // A user-originated move carries a DOM event; programmatic fitView passes none.
+        onMoveStart={(event) => {
+          if (event) userMoved.current = true;
+        }}
         minZoom={0.1}
         nodesDraggable={false}
         nodesConnectable={false}
@@ -118,7 +148,14 @@ export function EvidenceGraph({ graph }: { graph: GraphData }) {
           if (selectedId !== null) select(null);
         }}
       >
-        <Controls showInteractive={false} />
+        <AutoFit graph={graph} userMoved={userMoved} />
+        <Controls
+          showInteractive={false}
+          fitViewOptions={FIT}
+          onFitView={() => {
+            userMoved.current = false;
+          }}
+        />
       </ReactFlow>
     </div>
   );
