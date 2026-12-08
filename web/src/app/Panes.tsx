@@ -7,6 +7,10 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useInvestigationEvents } from "@/lib/sse";
 import { useWorkbench } from "@/lib/store";
+import { StateBanner } from "../panels/Banners";
+import { ExclusionSummaryCard, PartiesCard, SubjectCard } from "../panels/DeterministicPanels";
+import { readFinding } from "../panels/finding-view";
+import { LimitationsPanel, NarrativePanel } from "../panels/Narrative";
 
 const Heading = ({ children }: { children: string }) => <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{children}</h2>;
 
@@ -86,8 +90,8 @@ export function LeftPane() {
 export function CenterPane() {
   const wb = useWorkbench();
   const reduced = useReducedMotion();
-  const subject = wb.panels?.subject ?? null;
-  const headline = typeof (wb.finding?.["finding"] as { headline?: unknown } | null | undefined)?.headline === "string" ? ((wb.finding?.["finding"] as { headline: string }).headline) : null;
+  const panels = wb.panels;
+  const finding = readFinding(wb.finding);
   return (
     <div className="h-full overflow-y-auto p-3" data-testid="center-pane">
       <Heading>Finding</Heading>
@@ -99,16 +103,12 @@ export function CenterPane() {
             <Badge>{wb.runState ?? wb.status}</Badge>
             {wb.panelsIncomplete ? <Badge>incomplete</Badge> : null}
           </div>
-          {subject ? (
-            <div className="rounded border border-border p-2 text-sm" data-testid="subject">
-              <div className="font-medium">{subject.establishment.name ?? "Establishment"}</div>
-              <div className="text-xs text-muted-foreground">
-                DUNS {subject.establishment.duns}
-                {subject.establishment.fei ? ` · FEI ${subject.establishment.fei}` : ""}
-              </div>
-            </div>
-          ) : null}
-          {headline ? <p className="text-sm" data-testid="headline">{headline}</p> : null}
+          <StateBanner runState={wb.runState} reason={wb.reason} />
+          {panels ? <SubjectCard panels={panels} /> : null}
+          {finding ? <NarrativePanel finding={finding} /> : null}
+          {panels?.subject ? <PartiesCard panels={panels} /> : null}
+          {panels?.subject ? <ExclusionSummaryCard panels={panels} /> : null}
+          <LimitationsPanel rows={panels?.limitations ?? finding?.limitations ?? []} />
         </motion.div>
       )}
     </div>
