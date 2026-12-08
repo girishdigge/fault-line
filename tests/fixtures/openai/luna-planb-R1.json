@@ -1,0 +1,120 @@
+{
+ "_meta": {
+  "source_run": "20261207T081536Z-a7bfca",
+  "task": "R1",
+  "model": "gpt-6-luna",
+  "origin": "Plan B live output, requests.jsonl COMPLETE records",
+  "sanitization": "reasoning items removed; no API key or auth header; usage cache categories are synthesized as 0 (the original run recorded only input and output token counts)",
+  "note": "the original run capped output at 1,500 tokens; an 'incomplete' response has its submit_finding arguments cut at that cap"
+ },
+ "responses": [
+  {
+   "id": "resp_02abf5d94c348ce1016b166b3d8c6487d08939652a94a23d69",
+   "model": "gpt-6-luna",
+   "status": "completed",
+   "output": [
+    {
+     "arguments": "{\"event_id\":\"E-HELENE-2024\",\"duns\":null,\"fei\":null,\"address_contains\":null}",
+     "call_id": "call_c762000b8532453885bf3dac8cce01e5",
+     "id": "fc_02abf5d94c348ce1016b166b3deff487d0af7952cab8074662",
+     "name": "resolve_establishment",
+     "status": "completed",
+     "type": "function_call"
+    }
+   ],
+   "usage": {
+    "input_tokens": 2234,
+    "output_tokens": 40,
+    "input_tokens_details": {
+     "cached_tokens": 0,
+     "cache_write_tokens": 0,
+     "cache_write_tokens_details": {
+      "ttl_30m_tokens": 0,
+      "ttl_12h_tokens": 0
+     }
+    }
+   }
+  },
+  {
+   "id": "resp_02abf5d94c348ce1016b166b3e802887d0936e5fc58e779faf",
+   "model": "gpt-6-luna",
+   "status": "completed",
+   "output": [
+    {
+     "arguments": "{\"duns\":\"059140764\",\"snapshot\":\"asof_2024_09_25\"}",
+     "call_id": "call_026ec269115b4330953f9a767b4f0423",
+     "id": "fc_02abf5d94c348ce1016b166b3ee3a487d0bfe1a4df33880708",
+     "name": "discover_site_dependencies",
+     "status": "completed",
+     "type": "function_call"
+    }
+   ],
+   "usage": {
+    "input_tokens": 2423,
+    "output_tokens": 35,
+    "input_tokens_details": {
+     "cached_tokens": 0,
+     "cache_write_tokens": 0,
+     "cache_write_tokens_details": {
+      "ttl_30m_tokens": 0,
+      "ttl_12h_tokens": 0
+     }
+    }
+   }
+  },
+  {
+   "id": "resp_02abf5d94c348ce1016b166b3fcccc87d08edc6cff5f3bd217",
+   "model": "gpt-6-luna",
+   "status": "completed",
+   "output": [
+    {
+     "arguments": "{\"site_duns\":\"059140764\",\"labeler_duns\":\"794519020\",\"product_ndc\":null,\"snapshot\":\"asof_2024_09_25\"}",
+     "call_id": "call_3ee488b4801f4b78b494c0a144675d9a",
+     "id": "fc_02abf5d94c348ce1016b166b40523887d0bbb4ccdcf688b9cd",
+     "name": "inspect_product_declaration",
+     "status": "completed",
+     "type": "function_call"
+    }
+   ],
+   "usage": {
+    "input_tokens": 2711,
+    "output_tokens": 68,
+    "input_tokens_details": {
+     "cached_tokens": 0,
+     "cache_write_tokens": 0,
+     "cache_write_tokens_details": {
+      "ttl_30m_tokens": 0,
+      "ttl_12h_tokens": 0
+     }
+    }
+   }
+  },
+  {
+   "id": "resp_02abf5d94c348ce1016b166b411dd887d0967b74b3b8642baa",
+   "model": "gpt-6-luna",
+   "status": "completed",
+   "output": [
+    {
+     "arguments": "{\"headline\":\"One non-Baxter labeler is found: Fenwal, Inc.; four product-label records (three distinct product NDCs) declare the North Cove establishment for manufacture.\",\"explanation\":\"Using the 2024-09-25 snapshot, the event-linked Baxter establishment is identified by DUNS 059140764 at 65 Pitts Station Rd, Marion, North Carolina. The dependency results identify Fenwal, Inc. (labeler DUNS 794519020) as a labeler other than Baxter with manufacture declarations at that site. Inspection returns four label records for three distinct product NDCs; ACD-A appears in two records. This establishes declared label relationships only, not operational availability or ability to substitute production.\",\"snapshot_basis\":\"asof_2024_09_25\",\"answerability\":{\"declared_network\":{\"status\":\"ANSWERABLE\",\"reason\":\"The SPL graph identifies non-Baxter labelers and their product manufacture declarations at the establishment for the specified snapshot.\"},\"operational_availability\":{\"status\":\"UNKNOWN\",\"reason\":\"The graph does not establish whether any product was available or unavailable.\"},\"operational_substitution\":{\"status\":\"UNKNOWN\",\"reason\":\"The declarations do not establish whether another site could replace production; capacity, inventory, ownership, upstream supply, lead times and clinical alternatives are unknown.\"}},\"entities\":[{\"role\":\"establishment\",\"duns\":\"059140764\",\"name\":\"Baxter Healthcare Corporation\",\"evidence\":{\"call\":0,\"row\":0,\"field\":\"duns\"}},{\"role\":\"labeler\",\"duns\":\"794519020\",\"name\":\"Fenwal, Inc.\",\"evidence\":{\"call\":2,\"row\":0,\"field\":\"labeler_duns\"}}],\"products\":[{\"ndc\":\"0942-0641\",\"name\":\"ACD-A\",\"evidence\":{\"call\":2,\"row\":0,\"field\":\"product_ndc\"}},{\"ndc\":\"0942-0641\",\"name\":\"ACD-A\",\"evidence\":{\"call\":2,\"row\":1,\"field\":\"product_ndc\"}},{\"ndc\":\"0942-9504\",\"name\":\"Sodium Citrate Blood-Pack Units, (PL 146 Plastic)\",\"evidence\":{\"call\":2,\"row\":2,\"field\":\"product_ndc\"}},{\"ndc\":\"0942-9505\",\"name\":\"Sodium Citrate Blood-Pack Units, (PL 146 Plastic)\",\"evidence\":{\"call\":2,\"row\":3,\"field\":\"product_ndc\"}}],\"limitations\":{\"ownership\":{\"status\":\"UNKNOWN\",\"claimed_value\":null,\"evidence_needed\":\"Verified ownership records; not established by these SPL declarations.\"},\"capacity\":{\"status\":\"UNKNOWN\",\"claimed_value\":null,\"evidence_needed\":\"Verified site production-capacity data; not present in these SPL records.\"},\"inventory\":{\"status\":\"UNKNOWN\",\"claimed_value\":null,\"evidence_needed\":\"Verified inventory and availability data; not present in these SPL records.\"},\"upstream_supply\":{\"status\":\"UNKNOWN\",\"claimed_value\":null,\"evidence_needed\":\"Verified upstream-supplier and supply-dependency data; not present in these SPL records.\"},\"lead_time\":{\"status\":\"UNKNOWN\",\"claimed_value\":null,\"evidence_needed\":\"Verified production and distribution lead-time data; not present in these SPL records.\"},\"clinical_alternative\":{\"status\":\"UNKNOWN\",\"claimed_value\":null,\"evidence_needed\":\"Validated clinical-alternative assessment; not established by these SPL records.\"}},\"claims\":[{\"text\":\"The event-linked establishment is listed at 65 Pitts Station Rd, Marion, North Carolina, with DUNS 059140764.\",\"kind\":\"fact\",\"evidence_status\":\"EVENT_REPORTED\",\"evidence_calls\":[0]},{\"text\":\"Fenwal, Inc. is a labeler other than Baxter with three product NDCs represented in the site's 2024-09-25 manufacture-dependency results.\",\"kind\":\"fact\",\"evidence_status\":\"DECLARED\",\"evidence_calls\":[1]},{\"text\":\"The inspected label records declare the establishment for manufacture of ACD-A (NDC 0942-0641) and Sodium Citrate Blood-Pack Units, (PL 146 Plastic) (NDCs 0942-9504 and 0942-9505).\",\"kind\":\"fact\",\"evidence_status\":\"DECLARED\",\"evidence_calls\":[2]},{\"text\":\"The repeated ACD-A NDC is present in two separate label records; these are not four distinct product NDCs.\",\"kind\":\"fact\",\"evidence_status\":\"DECLARED\",\"evidence_calls\":[2]},{\"text\":\"Actual availability and the ability of another site to replace production are unknown.\",\"kind\":\"unknown\",\"evidence_status\":\"UNKNOWN\",\"evidence_calls\":[1,2]}],\"counts\":[{\"label\":\"Fenwal label versions declaring the site in the dependency snapshot\",\"value\":4,\"unit\":\"label_version\",\"call\":1},{\"label\":\"Fenwal product NDCs in the dependency snapshot\",\"value\":3,\"unit\":\"product_ndc\",\"call\":1},{\"label\":\"Inspected manufacture-declaration label records\",\"value\":4,\"unit\":\"declaration\",\"call\":2}],\"caveats\":[\"The event link records an event reported for the site; it does not by itself establish causal effects on products or labels.\",\"The 2024-09-25 snapshot precedes the stated 2024-09-29 closure announcement; no causal label-change conclusion is drawn.\",\"A manufacture declaration is evidence of declared network, not evidence of actual availability, capacity, inventory, ownership, upstream supply, lead time, or clinical alternatives.\" ]}",
+     "call_id": "call_b3647cefdbf945d081a02233d39c94a3",
+     "id": "fc_02abf5d94c348ce1016b166b41e7ec87d085bd97dc4132dacf",
+     "name": "submit_finding",
+     "status": "completed",
+     "type": "function_call"
+    }
+   ],
+   "usage": {
+    "input_tokens": 3421,
+    "output_tokens": 1186,
+    "input_tokens_details": {
+     "cached_tokens": 0,
+     "cache_write_tokens": 0,
+     "cache_write_tokens_details": {
+      "ttl_30m_tokens": 0,
+      "ttl_12h_tokens": 0
+     }
+    }
+   }
+  }
+ ]
+}

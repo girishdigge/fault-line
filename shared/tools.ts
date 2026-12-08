@@ -20,7 +20,7 @@ export const MAX_REGISTRY_ROWS = 200;
 export const MAX_MODEL_TEXT_CHARS = 3000;
 export const MAX_MODEL_TEXT_BYTES = 7000;
 
-export type ToolErrorCode = "UNKNOWN_TOOL" | "INVALID_ARGUMENTS" | "QUERY_FAILED";
+export type ToolErrorCode = "UNKNOWN_TOOL" | "INVALID_ARGUMENTS" | "QUERY_FAILED" | "TOOL_BUDGET_EXHAUSTED";
 
 export interface ToolIssue {
   path: string;

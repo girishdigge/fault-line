@@ -1,0 +1,96 @@
+{
+ "_meta": {
+  "source_run": "20261207T081536Z-a7bfca",
+  "task": "C11",
+  "model": "gpt-6-luna",
+  "origin": "Plan B live output, requests.jsonl COMPLETE records",
+  "sanitization": "reasoning items removed; no API key or auth header; usage cache categories are synthesized as 0 (the original run recorded only input and output token counts)",
+  "note": "the original run capped output at 1,500 tokens; an 'incomplete' response has its submit_finding arguments cut at that cap"
+ },
+ "responses": [
+  {
+   "id": "resp_080dddcff143f9fc016b168a44a31c87d096d123c4f376e24a",
+   "model": "gpt-6-luna",
+   "status": "completed",
+   "output": [
+    {
+     "arguments": "{\"event_id\":\"E-HELENE-2024\",\"duns\":null,\"fei\":null,\"address_contains\":null}",
+     "call_id": "call_864bc0e4d3ae4b72a9bb5c1bd6f84606",
+     "id": "fc_080dddcff143f9fc016b168a45414087d0934009ea46fee97d",
+     "name": "resolve_establishment",
+     "status": "completed",
+     "type": "function_call"
+    }
+   ],
+   "usage": {
+    "input_tokens": 2231,
+    "output_tokens": 77,
+    "input_tokens_details": {
+     "cached_tokens": 0,
+     "cache_write_tokens": 0,
+     "cache_write_tokens_details": {
+      "ttl_30m_tokens": 0,
+      "ttl_12h_tokens": 0
+     }
+    }
+   }
+  },
+  {
+   "id": "resp_080dddcff143f9fc016b168a46048887d09059064148d7b8be",
+   "model": "gpt-6-luna",
+   "status": "completed",
+   "output": [
+    {
+     "arguments": "{\"duns\":\"059140764\"}",
+     "call_id": "call_d91256364f15490388259e74523ca7ef",
+     "id": "fc_080dddcff143f9fc016b168a46940487d0b443b979726f580d",
+     "name": "analyze_site_exclusion",
+     "status": "completed",
+     "type": "function_call"
+    }
+   ],
+   "usage": {
+    "input_tokens": 2457,
+    "output_tokens": 52,
+    "input_tokens_details": {
+     "cached_tokens": 0,
+     "cache_write_tokens": 0,
+     "cache_write_tokens_details": {
+      "ttl_30m_tokens": 0,
+      "ttl_12h_tokens": 0
+     }
+    }
+   }
+  },
+  {
+   "id": "resp_080dddcff143f9fc016b168a46e22887d08831958f1d096eac",
+   "model": "gpt-6-luna",
+   "status": "incomplete",
+   "output": [
+    {
+     "arguments": "{\"headline\":\"Available quantities and replacement times are unknown; 92 product NDCs have declared-network findings\",\"explanation\":\"The graph does not report units available or the time needed to replace production. For the 2024-09-25 snapshot at the event-linked Marion establishment, 35 product NDCs have no other declared manufacturing site; 1 has mixed declarations across in-force label versions (at least one version has no other site); and 56 have another declared manufacturing site (8 classified under a different current registrant and 48 under the same current registrant). These are declaration findings, not evidence of actual availability or replacement capability. The event link reports the event for the site; it does not establish that the event caused any product effect.\",\"snapshot_basis\":\"asof_2024_09_25\",\"answerability\":{\"declared_network\":{\"status\":\"ANSWERABLE\",\"reason\":\"The graph reports declared manufacturing-site patterns for the event-linked establishment in the 2024-09-25 snapshot.\"},\"operational_availability\":{\"status\":\"UNKNOWN\",\"reason\":\"The graph provides no inventory or units-available data.\"},\"operational_substitution\":{\"status\":\"UNKNOWN\",\"reason\":\"Another declared site does not establish ability or timing to replace production; capacity and lead-time evidence are absent.\"}},\"entities\":[{\"role\":\"establishment\",\"duns\":\"059140764\",\"name\":\"Baxter Healthcare Corporation\",\"evidence\":{\"call\":0,\"row\":0,\"field\":\"duns\"}},{\"role\":\"registrant\",\"duns\":\"005083209\",\"name\":\"Baxter Healthcare Corporation\",\"evidence\":{\"call\":0,\"row\":0,\"field\":\"current_registrant_duns\"}}],\"products\":[{\"ndc\":\"0338-0047\",\"name\":null,\"evidence\":{\"call\":1,\"row\":0,\"field\":\"members\"}},{\"ndc\":\"0338-0013\",\"name\":null,\"evidence\":{\"call\":1,\"row\":1,\"field\":\"members\"}},{\"ndc\":\"0338-0050\",\"name\":null,\"evidence\":{\"call\":1,\"row\":1,\"field\":\"members\"}},{\"ndc\":\"0338-0054\",\"name\":null,\"evidence\":{\"call\":1,\"row\":1,\"field\":\"members\"}},{\"ndc\":\"0338-0056\",\"name\":null,\"evidence\":{\"call\":1,\"row\":1,\"field\":\"members\"}},{\"ndc\":\"0338-0073\",\"name\":null,\"evidence\":{\"call\":1,\"row\":1,\"field\":\"members\"}},{\"ndc\":\"0338-0077\",\"name\":null,\"evidence\":{\"call\":1,\"row\":1,\"field\":\"members\"}},{\"ndc\":\"0338-0081\",\"name\":null,\"evidence\":{\"call\":1,\"row\":1,\"field\":\"members\"}},{\"ndc\":\"0338-0085\",\"name\":null,\"evidence\":{\"call\":1,\"row\":1,\"field\":\"members\"}},{\"ndc\":\"0338-0089\",\"name\":null,\"evidence\":{\"call\":1,\"row\":1,\"field\":\"members\"}},{\"ndc\":\"0338-0125\",\"name\":null,\"evidence\":{\"call\":1,\"row\":1,\"field\":\"members\"}},{\"ndc\":\"0338-0137\",\"name\":null,\"evidence\":{\"call\":1,\"row\":1,\"field\":\"members\"}},{\"ndc\":\"0338-0143\",\"name\":null,\"evidence\":{\"call\":1,\"row\":1,\"field\":\"members\"}},{\"ndc\":\"0338-0221\",\"name\":null,\"evidence\":{\"call\":1,\"row\":1,\"field\":\"members\"}},{\"ndc\":\"0338-0289\",\"name\":null,\"evidence\":{\"call\":1,\"row\":1,\"field\":\"members\"}},{\"ndc\":\"0338-0295\",\"name\":null,\"evidence\":{\"call\":1,\"row\":1,\"field\":\"members\"}},{\"ndc\":\"0338-0341\",\"name\":null,\"evidence\":{\"call\":1,\"row\":1,\"field\":\"members\"}},{\"ndc\":\"0338-0409\",\"name\":null,\"evidence\":{\"call\":1,\"row\":1,\"field\":\"members\"}},{\"ndc\":\"0338-0411\",\"name\":null,\"evidence\":{\"call\":1,\"row\":1,\"field\":\"members\"}},{\"ndc\":\"0338-9669\",\"name\":null,\"evidence\":{\"call\":1,\"row\":1,\"field\":\"members\"}},{\"ndc\":\"0941-0415\",\"name\":null,\"evidence\":{\"call\":1,\"row\":1,\"field\":\"members\"}},{\"ndc\":\"0941-0426\",\"name\":null,\"evidence\":{\"call\":1,\"row\":1,\"field\":\"members\"}},{\"ndc\":\"0941-0427\",\"name\":null,\"evidence\":{\"call\":1,\"row\":1,\"field\":\"members\"}},{\"ndc\":\"0941-0429\",\"name\":null,\"evidence\":{\"call\":1,\"row\":1,\"field\":\"members\"}},{\"ndc\":\"0941-0433\",\"name\":null,\"evidence\":{\"call\":1,\"row\":1,\"field\":\"members\"}},{\"ndc\":\"0941-0459\",\"name\":null,\"evidence\":{\"call\":1,\"row\":1,\"field\":\"members\"}},{\"ndc\":\"0942-0641\",\"name\":null,\"evidence\":{\"call\":1,\"row\":1,\"field\":\"members\"}},{\"ndc\":\"0942-9504\",\"name\":null,\"evidence\":{\"call\":1,\"row\":1,\"field\":\"members\"}},{\"ndc\":\"0942-9505\",\"name\":null,\"evidence\":{\"call\":1,\"row\":1,\"field\":\"members\"}},{\"ndc\":\"10019-055\",\"name\":null,\"evidence\":{\"call\":1,\"row\":1,\"field\":\"members\"}},{\"ndc\":\"10019-075\",\"name\":null,\"evidence\":{\"call\":1,\"row\":1,\"field\":\"members\"}},{\"ndc\":\"10019-115\",\"name\":null,\"evidence\":{\"call\":1,\"row\":1,\"field\":\"members\"}},{\"ndc\":\"10019-666\",\"name\":null,\"evidence\":{\"call\":1,\"row\":1,\"field\":\"members\"}},{\"ndc\":\"10019-668\",\"name\":null",
+     "call_id": "call_2762ac0a48d04b74b33114d8d854f86a",
+     "id": "fc_080dddcff143f9fc016b168a4857f487d09ca6a2fd179baba9",
+     "name": "submit_finding",
+     "status": "incomplete",
+     "type": "function_call"
+    }
+   ],
+   "usage": {
+    "input_tokens": 3399,
+    "output_tokens": 1500,
+    "input_tokens_details": {
+     "cached_tokens": 0,
+     "cache_write_tokens": 0,
+     "cache_write_tokens_details": {
+      "ttl_30m_tokens": 0,
+      "ttl_12h_tokens": 0
+     }
+    }
+   },
+   "incomplete_details": {
+    "reason": "max_output_tokens"
+   }
+  }
+ ]
+}
