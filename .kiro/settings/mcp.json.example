@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "fault-line-relate": {
+      "command": "relate",
+      "args": ["serve", "--mcp", "stdio", "--read-only", "--database", "data/faultline.rl"],
+      "disabled": false
+    }
+  }
+}
