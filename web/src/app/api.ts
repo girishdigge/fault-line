@@ -45,6 +45,14 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export const fetchHealth = (): Promise<Health> => request("/api/health");
 export const fetchGuided = async (): Promise<GuidedMeta[]> => (await request<{ guided: GuidedMeta[] }>("/api/guided")).guided;
 export const fetchGraph = (id: string): Promise<GraphPayload> => request(`/api/investigations/${encodeURIComponent(id)}/graph`);
+export interface ProductNamesPayload {
+  id: string;
+  ndc: string;
+  rows: { product?: string | null }[];
+}
+/** Deterministic inspect_product_declaration call (outside the model) for one product NDC. */
+export const postProductNames = (id: string, ndc: string): Promise<ProductNamesPayload> =>
+  request(`/api/investigations/${encodeURIComponent(id)}/products/${encodeURIComponent(ndc)}/names`, { method: "POST" });
 export const postStart = (body: StartBody): Promise<{ id: string }> =>
   request("/api/investigations", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 export const postCancel = (id: string): Promise<unknown> => request(`/api/investigations/${encodeURIComponent(id)}/cancel`, { method: "POST" });

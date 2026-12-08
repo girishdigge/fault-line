@@ -30,7 +30,14 @@ export interface LimitationView {
   key: string;
   evidenceNeeded: string;
 }
+export interface DroppedHighlightView {
+  ndc: string;
+  reason: string;
+}
 export interface FindingView {
+  /** NDCs of highlights the validator accepted (V8). */
+  highlights: string[];
+  droppedHighlights: DroppedHighlightView[];
   headline: string | null;
   summary: string | null;
   caveats: string[];
@@ -81,7 +88,14 @@ export function readFinding(payload: Record<string, unknown> | null): FindingVie
   const limitations = isRecord(guarded["limitations"])
     ? Object.entries(guarded["limitations"]).flatMap(([key, l]) => (isRecord(l) ? [{ key, evidenceNeeded: str(l["evidence_needed"]) ?? "" }] : []))
     : [];
+  const hl = isRecord(validated["highlights"]) ? validated["highlights"] : {};
+  const highlights = arr(hl["valid"]).flatMap((h) => (isRecord(h) && typeof h["ndc"] === "string" ? [h["ndc"]] : []));
+  const droppedHighlights = arr(hl["dropped"]).flatMap((h) =>
+    isRecord(h) && typeof h["ndc"] === "string" ? [{ ndc: h["ndc"], reason: str(h["reason"]) ?? "" }] : [],
+  );
   return {
+    highlights,
+    droppedHighlights,
     headline: str(validated["headline"]) ?? str(f["headline"]),
     summary: str(f["summary"]),
     caveats: strs(f["caveats"]),
