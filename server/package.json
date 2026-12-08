@@ -1,0 +1,16 @@
+{
+  "name": "@fault-line/server",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "dependencies": {
+    "@fault-line/shared": "0.1.0",
+    "@hono/node-server": "2.1.11",
+    "@relate/relate": "1.5.0",
+    "hono": "4.13.23",
+    "openai": "7.71.0",
+    "ulid": "3.0.2",
+    "zod": "4.6.7"
+  }
+}
