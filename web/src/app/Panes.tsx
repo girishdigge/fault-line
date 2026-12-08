@@ -1,4 +1,4 @@
-import { Loader2, Play, Square } from "lucide-react";
+import { Play, Square } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { useMemo, useState } from "react";
 import { useCancel, useGraph, useGuided, useHealth, useStart } from "./hooks";
@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useInvestigationEvents } from "@/lib/sse";
 import { useWorkbench } from "@/lib/store";
+import { ErrorToast } from "../trace/ErrorToast";
+import { TracePanel } from "../trace/TracePanel";
 import { StateBanner } from "../panels/Banners";
 import { ExclusionSummaryCard, PartiesCard, SubjectCard } from "../panels/DeterministicPanels";
 import { readFinding } from "../panels/finding-view";
@@ -31,6 +33,7 @@ export function LeftPane() {
   useInvestigationEvents(wb.currentId);
   return (
     <div className="flex h-full flex-col gap-4 overflow-y-auto p-3" data-testid="left-pane">
+      <ErrorToast id={wb.currentId} runState={wb.runState} />
       <section aria-labelledby="guided-h">
         <h2 id="guided-h" className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           Guided investigations
@@ -75,18 +78,7 @@ export function LeftPane() {
             <Square className="size-3" aria-hidden /> Cancel
           </Button>
         </div>
-        {active && wb.steps.length === 0 ? (
-          <p className="flex items-center gap-2 text-xs text-muted-foreground">
-            <Loader2 className="size-3 animate-spin motion-reduce:animate-none" aria-hidden /> Waiting for the first step
-          </p>
-        ) : null}
-        <ol className="flex flex-col gap-1" aria-label="Trace steps" data-testid="trace">
-          {wb.steps.map((s) => (
-            <li key={s.call} className="rounded border border-border px-2 py-1 text-xs" data-testid="trace-step">
-              <span className="font-mono">{s.tool}</span> · {s.rows} rows · {s.ms} ms {s.ok ? "" : <Badge className="text-destructive">{s.error ?? "error"}</Badge>}
-            </li>
-          ))}
-        </ol>
+        <TracePanel steps={wb.steps} trace={wb.trace} waiting={active} />
       </section>
     </div>
   );

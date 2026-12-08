@@ -9,7 +9,7 @@ import { SEMANTICS_NOTE_LIST } from "../../shared/semantics.js";
 import { GUIDED_IDS, GUIDED_META } from "../guided/index.js";
 import type { InvestigationManager } from "../investigations/manager.js";
 import { resumeSeq, sseStream } from "../investigations/sse.js";
-import type { Logger } from "../log.js";
+import { attachInvestigationLogging, type Logger } from "../log.js";
 import type { StoreInfo } from "../relate/store.js";
 import { runTool } from "../tools/run.js";
 import type { QueryExecutor } from "../tools/run.js";
@@ -98,13 +98,8 @@ export function createApp(deps: AppDeps): Hono {
       return error(c, r.status, r.code, r.message, r.activeId ? { activeId: r.activeId } : {});
     }
     logger?.log("info", "investigation_started", { investigation_id: r.id, mode: parsed.data.mode });
-    if (logger) {
-      manager.log(r.id)?.subscribe((e) => {
-        const p = JSON.parse(e.data) as { step?: { tool: string; rows: number; ms: number }; state?: string };
-        if (e.event === "step" && p.step) logger.log("info", "step", { investigation_id: r.id, kind: "tool", tool: p.step.tool, ms: p.step.ms, rows: p.step.rows });
-        if (e.event === "done") logger.log("info", "investigation_done", { investigation_id: r.id, state: p.state });
-      });
-    }
+    const events = manager.log(r.id);
+    if (logger && events) attachInvestigationLogging(logger, r.id, events);
     return c.json({ id: r.id }, 202);
   });
   app.get("/api/investigations/:id/events", (c) => {

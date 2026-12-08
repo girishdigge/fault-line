@@ -3,6 +3,7 @@
 // Cancel and new-start both bump it BEFORE any request is sent; events for any other id are discarded.
 import { useSyncExternalStore } from "react";
 import type { DeterministicPanels } from "../../../shared/panels";
+import { readTrace, type TraceView } from "../trace/trace-view";
 import type { GraphEdge, GraphNode } from "../graph/graph-view";
 
 export interface StepView {
@@ -51,6 +52,8 @@ export interface WorkbenchState {
   finding: Record<string, unknown> | null;
   /** Current inspection target. Cleared by every start and cancel, so it never outlives its investigation. */
   selection: Selection | null;
+  /** Requests and ledger figures from the `done` event (design §6.1); null until the run ends. */
+  trace: TraceView | null;
   /** Product names loaded on demand from inspect_product_declaration rows, keyed by NDC. Absent means "name not loaded". */
   productNames: Record<string, string>;
 }
@@ -66,6 +69,7 @@ const initial: WorkbenchState = {
   panelsIncomplete: false,
   finding: null,
   selection: null,
+  trace: null,
   productNames: {},
 };
 
@@ -164,7 +168,7 @@ export function applyEvent(name: EventName, data: unknown): boolean {
     case "done": {
       const runState = typeof data["state"] === "string" ? data["state"] : state.runState;
       const reason = typeof data["reason"] === "string" ? data["reason"] : null;
-      set({ runState, reason, ...(name === "done" ? { status: "done" as const } : {}) });
+      set({ runState, reason, ...(name === "done" ? { status: "done" as const, trace: readTrace(data["trace"]) } : {}) });
       return true;
     }
   }
