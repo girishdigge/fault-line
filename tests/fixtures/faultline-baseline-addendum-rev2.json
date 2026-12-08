@@ -1,0 +1,56 @@
+{
+ "fixture": "faultline-baseline-addendum-rev2",
+ "fixture_version": 1,
+ "extends": "../../stage6-revision-1-architecture-and-regression-plan-2026-12-06/fixtures/faultline-baseline.json (unchanged)",
+ "generated_utc": "2026-12-06T10:38:00.375Z",
+ "product_state_rule": "Per product NDC over every as-of (2024-09-25) label version that declares 'manufacture' at North Cove for it: NO_OTHER_DECLARED_SITE if no version declares another 'manufacture' establishment for it; OTHER_DECLARED_SITE if every version does; MIXED_ACROSS_VERSIONS otherwise. Product-grain headline: 'no other declared site' = NO_OTHER_DECLARED_SITE; 'at least one other declared site' = OTHER_DECLARED_SITE + MIXED_ACROSS_VERSIONS.",
+ "product_grain": {
+  "total": 92,
+  "NO_OTHER_DECLARED_SITE": 35,
+  "OTHER_DECLARED_SITE": 56,
+  "MIXED_ACROSS_VERSIONS": 1,
+  "headline": {
+   "no_other_declared_site": 35,
+   "at_least_one_other_declared_site": 57
+  }
+ },
+ "mixed_products": [
+  {
+   "ndc": "0338-0047",
+   "versions": [
+    {
+     "alts": [
+      "810432484"
+     ],
+     "current_registrants": [
+      "119533513"
+     ],
+     "lvid": "886f889b-f3cf-4197-b307-6cfa88c89436@10"
+    },
+    {
+     "alts": [],
+     "current_registrants": [],
+     "lvid": "05dee566-7b82-4216-8a6b-765d2b4d9dc7@10"
+    }
+   ]
+  }
+ ],
+ "product_version_row_grain": {
+  "total_rows": 95,
+  "no_alternative_rows": 38,
+  "no_alternative_distinct_products": 36,
+  "all_alternatives_current_registrant_005083209_rows": 48,
+  "different_current_registrant_rows": 9,
+  "source": "Rev 1 fixture north_cove.site_exclusion.by_product_version_row"
+ },
+ "current_registrant_classes_product_grain": {
+  "all_alternatives_current_registrant_005083209": 48,
+  "different_current_registrant": 9,
+  "source": "Rev 1 fixture north_cove.site_exclusion.by_product"
+ },
+ "semantics": [
+  "Current DECRS registrant (2026-12-04) is not historical ownership evidence.",
+  "A different current registrant is not proof of independent ownership or independent supply.",
+  "An alternative declared site does not establish available capacity, inventory, production substitution or clinical substitutability."
+ ]
+}

@@ -1,0 +1,576 @@
+{
+ "fixture_version": 1,
+ "generated_utc": "2026-12-06T03:17:41.171Z",
+ "relate_version": "1.5.0",
+ "store": {
+  "canonical_stage5b_sha256": "cc4693b2ba537bcf0103040053a401099cf83404a856914d0c7084c71cf50410",
+  "packaged_sha256": "41f07c43faee920db302032964c4c718f78eaa4153811b050bebd47e0a7d0fa1",
+  "sha256_note": "Packaged hash is recorded once at packaging; rebuilds are not byte-deterministic, so tests check content (counts and figures) and that the hash does not change during a test run.",
+  "nodes": 47283,
+  "relationships": 83085,
+  "labels": [
+   {
+    "label": "Declaration",
+    "n": 11911
+   },
+   {
+    "label": "Establishment",
+    "n": 554
+   },
+   {
+    "label": "Event",
+    "n": 3
+   },
+   {
+    "label": "Ingredient",
+    "n": 1573
+   },
+   {
+    "label": "LabelVersion",
+    "n": 3101
+   },
+   {
+    "label": "Organization",
+    "n": 868
+   },
+   {
+    "label": "Package",
+    "n": 19077
+   },
+   {
+    "label": "Product",
+    "n": 7216
+   },
+   {
+    "label": "SPLDocument",
+    "n": 2901
+   },
+   {
+    "label": "Shortage",
+    "n": 79
+   }
+  ],
+  "relationship_types": [
+   {
+    "type": "AFFECTED",
+    "n": 3
+   },
+   {
+    "type": "AT",
+    "n": 11911
+   },
+   {
+    "type": "CONTAINS",
+    "n": 11901
+   },
+   {
+    "type": "DECLARES",
+    "n": 11911
+   },
+   {
+    "type": "FOR",
+    "n": 11585
+   },
+   {
+    "type": "FOR_PACKAGE",
+    "n": 79
+   },
+   {
+    "type": "HAS_PACKAGE",
+    "n": 21065
+   },
+   {
+    "type": "HAS_VERSION",
+    "n": 3101
+   },
+   {
+    "type": "LABELED_BY",
+    "n": 3093
+   },
+   {
+    "type": "LISTS",
+    "n": 7828
+   },
+   {
+    "type": "NEXT_VERSION",
+    "n": 200
+   },
+   {
+    "type": "REGISTERED_BY",
+    "n": 408
+   }
+  ],
+  "organization_to_organization_relationships": 0
+ },
+ "event": {
+  "eid": "E-HELENE-2024",
+  "name": "Hurricane Helene, Baxter North Cove, Marion NC",
+  "stored_date": "2024-09-26",
+  "asof_date": "2024-09-25",
+  "snapshot_cutoff": "2024-09-25",
+  "closure_announced": "2024-09-29",
+  "impact_period": "late September 2024",
+  "source_ids": "Y13;Y14;Z06;Z07;Z08",
+  "affected_basis": "DECRS; CDC HAN 00518 names North Cove (Y14)",
+  "site_duns": "059140764",
+  "date_semantics": {
+   "stored_date": "Stage 5B reference date, not sourced to the day; never shown as a disruption date",
+   "snapshot_cutoff": "label version in force = highest version with DailyMed publish date <= cutoff",
+   "closure_announced": "Baxter press release 2024-09-29 (AHA Special Bulletin 2024-10-02)",
+   "impact_period": "CDC HAN 00518; Baxter summary 2025-05-13"
+  }
+ },
+ "north_cove": {
+  "site": {
+   "duns": "059140764",
+   "duns_integer_property": 59140764,
+   "fei": "0001025114",
+   "address": "65 Pitts Station Rd, Marion, North Carolina (NC) 28752, United States (USA)",
+   "country": "USA",
+   "decrs_name": "Baxter Healthcare Corporation",
+   "identity_basis": "DECRS 2026-12-04 by DUNS",
+   "registrant": "Baxter Healthcare Corporation",
+   "registrant_duns": "005083209"
+  },
+  "totals": {
+   "label_versions": 42,
+   "set_ids": 42,
+   "product_ndcs": 92,
+   "declarations": 95,
+   "product_version_rows": 95,
+   "latest_asof_published": "2024-09-19"
+  },
+  "labelers_asof": [
+   {
+    "name": "Baxter Healthcare Corporation",
+    "duns": "005083209",
+    "label_versions": 38
+   },
+   {
+    "name": "Fenwal, Inc.",
+    "duns": "794519020",
+    "label_versions": 4
+   }
+  ],
+  "operations_at_site_asof": [
+   {
+    "operation": "analysis",
+    "declarations": 104
+   },
+   {
+    "operation": "api manufacture",
+    "declarations": 19
+   },
+   {
+    "operation": "label",
+    "declarations": 90
+   },
+   {
+    "operation": "manufacture",
+    "declarations": 95
+   },
+   {
+    "operation": "pack",
+    "declarations": 90
+   },
+   {
+    "operation": "sterilize",
+    "declarations": 90
+   }
+  ],
+  "product_ndcs": [
+   "0338-0013",
+   "0338-0017",
+   "0338-0023",
+   "0338-0043",
+   "0338-0047",
+   "0338-0049",
+   "0338-0050",
+   "0338-0051",
+   "0338-0054",
+   "0338-0056",
+   "0338-0073",
+   "0338-0077",
+   "0338-0081",
+   "0338-0085",
+   "0338-0089",
+   "0338-0117",
+   "0338-0125",
+   "0338-0137",
+   "0338-0143",
+   "0338-0221",
+   "0338-0289",
+   "0338-0295",
+   "0338-0341",
+   "0338-0409",
+   "0338-0411",
+   "0338-0424",
+   "0338-0428",
+   "0338-0431",
+   "0338-0433",
+   "0338-0499",
+   "0338-0603",
+   "0338-0663",
+   "0338-0669",
+   "0338-0671",
+   "0338-0673",
+   "0338-0675",
+   "0338-0683",
+   "0338-0691",
+   "0338-0695",
+   "0338-0704",
+   "0338-0719",
+   "0338-0803",
+   "0338-0807",
+   "0338-0811",
+   "0338-1005",
+   "0338-1007",
+   "0338-1009",
+   "0338-1055",
+   "0338-1089",
+   "0338-1091",
+   "0338-1099",
+   "0338-1101",
+   "0338-1113",
+   "0338-1115",
+   "0338-1123",
+   "0338-1125",
+   "0338-1130",
+   "0338-1131",
+   "0338-1133",
+   "0338-1134",
+   "0338-1137",
+   "0338-1138",
+   "0338-1142",
+   "0338-1144",
+   "0338-1145",
+   "0338-1147",
+   "0338-1148",
+   "0338-9541",
+   "0338-9669",
+   "0941-0409",
+   "0941-0411",
+   "0941-0413",
+   "0941-0415",
+   "0941-0424",
+   "0941-0426",
+   "0941-0427",
+   "0941-0429",
+   "0941-0430",
+   "0941-0433",
+   "0941-0457",
+   "0941-0459",
+   "0941-0679",
+   "0942-0641",
+   "0942-9504",
+   "0942-9505",
+   "10019-055",
+   "10019-075",
+   "10019-115",
+   "10019-666",
+   "10019-668",
+   "10019-670",
+   "10019-672"
+  ],
+  "site_exclusion": {
+   "by_product": {
+    "definition": "unit = product NDC; aggregated across every as-of label version that declares manufacture at North Cove for it; an alternative = another 'manufacture' declaration for the same product in the same version",
+    "split": [
+     {
+      "no_other_declared_site": false,
+      "product_ndcs": 57
+     },
+     {
+      "no_other_declared_site": true,
+      "product_ndcs": 35
+     }
+    ],
+    "no_other_site_by_labeler": [
+     {
+      "labeler_duns": "005083209",
+      "product_ndcs": 32
+     },
+     {
+      "labeler_duns": "794519020",
+      "product_ndcs": 3
+     }
+    ],
+    "current_registrant_class": [
+     {
+      "cls": "all_alternatives_current_registrant_005083209",
+      "units": 48,
+      "distinct_products": 48
+     },
+     {
+      "cls": "different_current_registrant",
+      "units": 9,
+      "distinct_products": 9
+     },
+     {
+      "cls": "none",
+      "units": 35,
+      "distinct_products": 35
+     }
+    ]
+   },
+   "by_product_version_row": {
+    "definition": "unit = (product NDC, as-of label version); 95 rows over 92 products because 3 products appear in two as-of label versions",
+    "current_registrant_class": [
+     {
+      "cls": "all_alternatives_current_registrant_005083209",
+      "units": 48,
+      "distinct_products": 48
+     },
+     {
+      "cls": "different_current_registrant",
+      "units": 9,
+      "distinct_products": 9
+     },
+     {
+      "cls": "none",
+      "units": 38,
+      "distinct_products": 36
+     }
+    ],
+    "note": "0338-0047 has no alternative in one version and Jiutepec in the other, so 'none' covers 38 rows / 36 distinct products while the product grain says 35"
+   },
+   "alternative_declaration_rows_by_current_registrant": [
+    {
+     "current_registrant_duns": "005083209",
+     "current_registrant": "Baxter Healthcare Corporation",
+     "alt_declaration_rows": 59,
+     "product_version_rows": 50,
+     "distinct_products": 50,
+     "establishments": 5
+    },
+    {
+     "current_registrant_duns": "119533513",
+     "current_registrant": "Vantive US Healthcare LLC",
+     "alt_declaration_rows": 9,
+     "product_version_rows": 9,
+     "distinct_products": 9,
+     "establishments": 1
+    },
+    {
+     "current_registrant_duns": "none",
+     "current_registrant": "none",
+     "alt_declaration_rows": 1,
+     "product_version_rows": 1,
+     "distinct_products": 1,
+     "establishments": 1
+    }
+   ],
+   "alternative_establishments": [
+    {
+     "duns": "189326168",
+     "fei": "0002618677",
+     "name": "Baxter Healthcare Corporation",
+     "country": "USA",
+     "current_registrant_duns": "005083209",
+     "identity_basis": "DECRS 2026-12-04 by DUNS",
+     "product_ndcs": 50
+    },
+    {
+     "duns": "810432484",
+     "fei": "0000006898",
+     "name": "Baxter, S.A. de C.V.",
+     "country": "MEX",
+     "current_registrant_duns": "119533513",
+     "identity_basis": "DECRS 2026-12-04 by DUNS",
+     "product_ndcs": 9
+    },
+    {
+     "duns": "750455891",
+     "fei": "1000440083",
+     "name": "Baxter Healthcare Pty Ltd",
+     "country": "AUS",
+     "current_registrant_duns": "005083209",
+     "identity_basis": "DECRS 2026-12-04 by DUNS",
+     "product_ndcs": 4
+    },
+    {
+     "duns": "091171389",
+     "fei": "0002649614",
+     "name": "Baxter Healthcare Corporation",
+     "country": "USA",
+     "current_registrant_duns": "005083209",
+     "identity_basis": "DECRS 2026-12-04 by DUNS",
+     "product_ndcs": 2
+    },
+    {
+     "duns": "464755693",
+     "fei": "3005164365",
+     "name": "Bieffe Medital SA",
+     "country": "ESP",
+     "current_registrant_duns": "005083209",
+     "identity_basis": "DECRS 2026-12-04 by DUNS",
+     "product_ndcs": 2
+    },
+    {
+     "duns": "370353835",
+     "fei": "3005468265",
+     "name": "Baxter SA",
+     "country": "BEL",
+     "current_registrant_duns": "005083209",
+     "identity_basis": "DECRS 2026-12-04 by DUNS",
+     "product_ndcs": 1
+    },
+    {
+     "duns": "988899845",
+     "fei": null,
+     "name": "Baxter Healthcare S.A.",
+     "country": null,
+     "current_registrant_duns": null,
+     "identity_basis": "not in current DECRS",
+     "product_ndcs": 1
+    }
+   ],
+   "registrant_caveat": "current_registrant = DECRS file of 2026-12-04; it is not historical registration and not ownership"
+  },
+  "changed_since_snapshot": [
+   {
+    "setid": "9afdcc3e-0d06-47f4-86ca-40da48b2b02b",
+    "asof_version": 10,
+    "asof_published": "2024-03-15",
+    "current_version": 12,
+    "current_published": "2026-05-11",
+    "current_labeler_duns": "005083209"
+   },
+   {
+    "setid": "9d762edb-12ac-429d-b1f0-7af5d3b909d4",
+    "asof_version": 11,
+    "asof_published": "2024-07-31",
+    "current_version": 16,
+    "current_published": "2026-03-12",
+    "current_labeler_duns": "005083209"
+   },
+   {
+    "setid": "aa268d3f-7389-4f25-801f-5d4825495f08",
+    "asof_version": 30,
+    "asof_published": "2023-12-20",
+    "current_version": 38,
+    "current_published": "2026-11-13",
+    "current_labeler_duns": "119533513"
+   },
+   {
+    "setid": "d2112f37-5080-4a19-bcc3-6386b49abe1d",
+    "asof_version": 20,
+    "asof_published": "2024-07-16",
+    "current_version": 24,
+    "current_published": "2026-03-12",
+    "current_labeler_duns": "005083209"
+   },
+   {
+    "setid": "d5b85158-b0d6-4855-9d07-8d1b3ad9ab71",
+    "asof_version": 22,
+    "asof_published": "2024-05-24",
+    "current_version": 24,
+    "current_published": "2025-12-10",
+    "current_labeler_duns": "119533513"
+   }
+  ],
+  "shortage_links": {
+   "product_ndcs": 12,
+   "package_ndcs": 26,
+   "records": 26,
+   "first_posted": "2017-10-25",
+   "last_posted": "2024-10-11",
+   "note": "openFDA shortages snapshot collected 2026-12-05 (meta.last_updated 2026-12-04); current and to-be-discontinued records only; posted = initial posting date. A record does not show that this site caused the shortage."
+  },
+  "api_manufacture": {
+   "api_manufacture_products": 19,
+   "api_only_products_excluded": 1
+  },
+  "snapshot_leakage": {
+   "sets_with_multiple_asof_versions": 0,
+   "asof_published_after_cutoff": 0
+  }
+ },
+ "fenwal": {
+  "labeler": {
+   "name": "Fenwal, Inc.",
+   "duns": "794519020"
+  },
+  "product_ndcs": [
+   "0942-0641",
+   "0942-9504",
+   "0942-9505"
+  ],
+  "set_ids": [
+   "22805f0d-ba58-41ea-b245-19980abcda22",
+   "a63da38d-1fea-4ee0-a70b-55c891a5ebcc",
+   "ab19b011-0a51-4f04-9881-d9fc7cae95ae",
+   "ac8971a9-36d0-43c9-9121-ba5e58c28bed"
+  ],
+  "package_ndcs": [
+   "0942-0641-03",
+   "0942-0641-04",
+   "0942-9504-10",
+   "0942-9505-10"
+  ],
+  "evidence_rows": [
+   {
+    "product_ndc": "0942-0641",
+    "product": "ACD-A",
+    "setid": "22805f0d-ba58-41ea-b245-19980abcda22",
+    "version": 6,
+    "published": "2022-02-14",
+    "effective": "2022-02-11",
+    "document_id": "fc8f1ca0-251a-493a-ad8e-defe2a5c7141",
+    "is_current": true,
+    "declaration": "22805f0d-ba58-41ea-b245-19980abcda22@6#0",
+    "spl_location": "author/.../assignedEntity[DUNS 059140764]/performance[0]",
+    "packages": [
+     "0942-0641-04",
+     "0942-0641-03"
+    ]
+   },
+   {
+    "product_ndc": "0942-0641",
+    "product": "ACD-A",
+    "setid": "ab19b011-0a51-4f04-9881-d9fc7cae95ae",
+    "version": 6,
+    "published": "2022-02-14",
+    "effective": "2022-02-11",
+    "document_id": "052fbb41-5092-4bdb-a356-cbf27ce5bf23",
+    "is_current": false,
+    "declaration": "ab19b011-0a51-4f04-9881-d9fc7cae95ae@6#0",
+    "spl_location": "author/.../assignedEntity[DUNS 059140764]/performance[0]",
+    "packages": [
+     "0942-0641-04",
+     "0942-0641-03"
+    ]
+   },
+   {
+    "product_ndc": "0942-9504",
+    "product": "Sodium Citrate Blood-Pack Units, (PL 146 Plastic)",
+    "setid": "ac8971a9-36d0-43c9-9121-ba5e58c28bed",
+    "version": 5,
+    "published": "2022-02-14",
+    "effective": "2022-02-11",
+    "document_id": "f2b75651-90cf-4982-9762-76db5f0524d1",
+    "is_current": true,
+    "declaration": "ac8971a9-36d0-43c9-9121-ba5e58c28bed@5#0",
+    "spl_location": "author/.../assignedEntity[DUNS 059140764]/performance[0]",
+    "packages": [
+     "0942-9504-10"
+    ]
+   },
+   {
+    "product_ndc": "0942-9505",
+    "product": "Sodium Citrate Blood-Pack Units, (PL 146 Plastic)",
+    "setid": "a63da38d-1fea-4ee0-a70b-55c891a5ebcc",
+    "version": 5,
+    "published": "2022-02-14",
+    "effective": "2022-02-11",
+    "document_id": "a4ee4dcf-ebb9-4eaa-9630-293e8cd0655e",
+    "is_current": true,
+    "declaration": "a63da38d-1fea-4ee0-a70b-55c891a5ebcc@5#0",
+    "spl_location": "author/.../assignedEntity[DUNS 059140764]/performance[0]",
+    "packages": [
+     "0942-9505-10"
+    ]
+   }
+  ]
+ }
+}
