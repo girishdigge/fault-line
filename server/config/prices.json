@@ -1,0 +1,22 @@
+{
+  "model": "gpt-6-luna",
+  "currency": "USD",
+  "unit": "per 1,000,000 tokens",
+  "retrieved": "2026-12-07",
+  "sources": [
+    { "url": "https://developers.openai.com/api/docs/models/gpt-6-luna.md", "retrieved": "2026-12-07" },
+    { "url": "https://developers.openai.com/api/docs/pricing.md", "retrieved": "2026-12-07" },
+    { "url": "https://developers.openai.com/api/docs/guides/prompt-caching.md", "retrieved": "2026-12-07" }
+  ],
+  "ordinary_input": 0.1,
+  "cache_read": 0.01,
+  "cache_write_30m": 0.125,
+  "cache_write_12h": 0.25,
+  "output": 0.5,
+  "long_context": {
+    "threshold_input_tokens": 272000,
+    "input_and_cache_multiplier": 2,
+    "output_multiplier": 1.5
+  },
+  "notes": "cache_write_12h is listed for reconciliation only; 12-hour retention is never requested."
+}
