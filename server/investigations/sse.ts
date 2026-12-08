@@ -56,6 +56,12 @@ export function sseStream(log: EventLog, afterSeq = 0): ReadableStream<Uint8Arra
   return new ReadableStream<Uint8Array>({
     start(controller) {
       let closed = false;
+      // Resuming after `done` has nothing left to deliver: close instead of waiting forever.
+      if (log.all.some((e) => e.event === "done" && e.seq <= afterSeq)) {
+        closed = true;
+        controller.close();
+        return;
+      }
       unsubscribe = log.subscribe((e) => {
         if (closed) return;
         controller.enqueue(enc.encode(formatSse(log.investigationId, e)));

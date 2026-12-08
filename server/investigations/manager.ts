@@ -37,6 +37,7 @@ interface Run {
   trace: TraceBuilder;
   state: InvestigationState;
   cancelRequested: boolean;
+  registry: Registry | null;
   settled: Promise<void>;
 }
 export interface InvestigationInfo {
@@ -75,7 +76,7 @@ export class InvestigationManager {
     const id = this.newId();
     const run: Run = {
       id, mode: req.mode, controller: new AbortController(), log: new EventLog(id), trace: new TraceBuilder(id, req.mode, this.now),
-      state: "RUNNING", cancelRequested: false, settled: Promise.resolve(),
+      state: "RUNNING", cancelRequested: false, registry: null, settled: Promise.resolve(),
     };
     this.runs.set(id, run);
     this.active = run;
@@ -103,6 +104,10 @@ export class InvestigationManager {
   }
   log(id: string): EventLog | null {
     return this.runs.get(id)?.log ?? null;
+  }
+  /** The investigation's evidence registry (graph elements and rows), once any tool has run. */
+  registry(id: string): Registry | null {
+    return this.runs.get(id)?.registry ?? null;
   }
   trace(id: string): Trace | null {
     return this.runs.get(id)?.trace.snapshot() ?? null;
@@ -164,6 +169,7 @@ export class InvestigationManager {
           },
         });
         registry = g.registry;
+        run.registry = g.registry;
         panels = g.panels;
         summary = g.summary;
         final = { state: "COMPLETED", reason: null };
@@ -176,6 +182,7 @@ export class InvestigationManager {
           onToolResult: (index, reg) => {
             const call = reg.calls[index];
             if (!call) return;
+            run.registry = reg;
             const q = takeLast();
             const step = {
               call: index, tool: call.tool, templateId: q?.templateId ?? null, params: call.args, ok: call.ok, rows: call.totalRows,
@@ -188,6 +195,7 @@ export class InvestigationManager {
           },
         });
         registry = result.registry;
+        run.registry = result.registry;
         run.trace.setRequests(result.requests, result.ledger);
         final = { state: result.state, reason: result.reason };
         if (result.finding && result.state === "COMPLETED") {
