@@ -7,6 +7,7 @@ import type { DeterministicPanels } from "../../shared/panels.js";
 import { runLoop, type LoopDeps, type LoopResult } from "../agent/loop.js";
 import { applyGuardrails } from "../evidence/guardrails.js";
 import { buildPanels } from "../evidence/deterministic.js";
+import { addEvidencePaths } from "../evidence/graph.js";
 import type { Registry } from "../evidence/registry.js";
 import { validateFinding } from "../evidence/validate.js";
 import { isGuidedId, runGuided, type GuidedId } from "../guided/index.js";
@@ -220,6 +221,14 @@ export class InvestigationManager {
     // A cancel that arrived before the terminal state wins: partial results are labelled incomplete.
     if (run.cancelRequested) final = { state: "CANCELLED", reason: final.reason ?? "CANCELLED" };
     const incomplete = final.state !== "COMPLETED";
+    if (registry && !run.cancelRequested && final.state !== "CANCELLED") {
+      // Deterministic evidence-path query for the graph (server/evidence/graph.ts). Never shown to the model.
+      try {
+        await addEvidencePaths(registry, exec, run.controller.signal);
+      } catch {
+        // The graph stays limited to what is already in the registry.
+      }
+    }
     if (registry) {
       panels = panels ?? this.panelsOf(registry);
       if (panels) run.log.emit("panel", { panels, incomplete });

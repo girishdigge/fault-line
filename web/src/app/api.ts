@@ -12,6 +12,7 @@ export interface GraphPayload {
   id: string;
   nodes: unknown[];
   edges: unknown[];
+  paths?: unknown;
 }
 export type StartBody = { mode: "guided"; guidedId: string } | { mode: "ai"; question: string };
 

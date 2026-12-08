@@ -1,6 +1,6 @@
 import { Loader2, Play, Square } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useCancel, useGraph, useGuided, useHealth, useStart } from "./hooks";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,8 @@ import { StateBanner } from "../panels/Banners";
 import { ExclusionSummaryCard, PartiesCard, SubjectCard } from "../panels/DeterministicPanels";
 import { readFinding } from "../panels/finding-view";
 import { LimitationsPanel, NarrativePanel } from "../panels/Narrative";
+import { EvidenceGraph } from "../graph/EvidenceGraph";
+import { readGraph } from "../graph/graph-view";
 import { Inspector } from "../inspector/Inspector";
 import { ProductTable } from "../products/ProductTable";
 import { VersionRowsCard } from "../products/VersionRowsCard";
@@ -123,13 +125,17 @@ export function CenterPane() {
 export function RightPane() {
   const wb = useWorkbench();
   const graph = useGraph(wb.currentId, wb.status === "done");
+  const data = useMemo(() => (graph.data ? readGraph(graph.data) : null), [graph.data]);
   return (
     <div className="h-full overflow-y-auto p-3" data-testid="right-pane">
       <Heading>Graph and inspector</Heading>
-      {graph.data ? (
-        <p className="text-sm" data-testid="graph-summary">
-          {graph.data.nodes.length} nodes · {graph.data.edges.length} edges
-        </p>
+      {data ? (
+        <div className="flex flex-col gap-2">
+          <p className="text-sm" data-testid="graph-summary">
+            {data.nodes.length} nodes · {data.edges.length} edges
+          </p>
+          {data.nodes.length > 0 ? <EvidenceGraph graph={data} /> : null}
+        </div>
       ) : (
         <p className="text-sm text-muted-foreground" data-testid="graph-empty">
           No graph yet. Nodes and relationships appear here only when a query has returned them.

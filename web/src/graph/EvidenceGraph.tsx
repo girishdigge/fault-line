@@ -1,0 +1,125 @@
+// Evidence graph (requirements 10.1-10.4; U-18..U-23). React Flow over registry elements only, in stored direction:
+// every arrow runs from startElementId to endElementId. Layered left to right with direction-aware handles.
+import { BaseEdge, Controls, EdgeLabelRenderer, getBezierPath, Handle, MarkerType, Position, ReactFlow, type Edge, type EdgeProps, type Node, type NodeProps } from "@xyflow/react";
+import "@xyflow/react/dist/style.css";
+import { useMemo } from "react";
+import { select, useWorkbench, type GraphSelection } from "@/lib/store";
+import { layout, litElements, NODE_H, NODE_W, ROLE_TITLE, type GraphData, type GraphEdge, type GraphNode, type NodeRole } from "./graph-view";
+type NodeData = { label: string; role: NodeRole; lit: boolean; selected: boolean; onSelect: () => void };
+type EdgeData = { type: string; start: string; end: string; lit: boolean; selected: boolean; onSelect: () => void };
+type FlowNode = Node<NodeData, "evidence">;
+type FlowEdge = Edge<EdgeData, "evidence">;
+const ACCENT = "#0f766e";
+const MUTED = "#94a3b8";
+const hidden = { opacity: 0, width: 6, height: 6, minWidth: 0, minHeight: 0 };
+function EvidenceNode({ id, data }: NodeProps<FlowNode>) {
+  return (
+    <div
+      data-testid="graph-node"
+      data-element-id={id}
+      data-role={data.role}
+      data-lit={data.lit}
+      data-selected={data.selected}
+      className="flex flex-col justify-center rounded-md border bg-background px-2 text-left shadow-sm"
+      style={{ width: NODE_W, height: NODE_H, opacity: data.lit ? 1 : 0.25, borderColor: data.selected ? ACCENT : undefined, borderWidth: data.selected ? 2 : 1 }}
+    >
+      <Handle type="target" position={Position.Left} id="l-t" isConnectable={false} style={hidden} />
+      <Handle type="source" position={Position.Left} id="l-s" isConnectable={false} style={hidden} />
+      <Handle type="target" position={Position.Right} id="r-t" isConnectable={false} style={hidden} />
+      <Handle type="source" position={Position.Right} id="r-s" isConnectable={false} style={hidden} />
+      <span className="text-[9px] font-semibold uppercase tracking-wide text-muted-foreground">{ROLE_TITLE[data.role]}</span>
+      <span className="truncate text-[11px] leading-tight" title={data.label}>
+        {data.label}
+      </span>
+    </div>
+  );
+}
+function EvidenceEdge({ id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, markerEnd, style, data }: EdgeProps<FlowEdge>) {
+  const [path, lx, ly] = getBezierPath({ sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition });
+  return (
+    <>
+      <BaseEdge id={id} path={path} {...(markerEnd ? { markerEnd } : {})} {...(style ? { style } : {})} />
+      {data ? (
+        <EdgeLabelRenderer>
+          <button
+            type="button"
+            className="nodrag nopan absolute rounded border border-border bg-background px-1 font-mono text-[9px] leading-tight"
+            style={{ transform: `translate(-50%, -50%) translate(${lx}px, ${ly}px)`, pointerEvents: "all", opacity: data.lit ? 1 : 0.3, color: data.selected ? ACCENT : undefined }}
+            data-testid="edge-label"
+            data-element-id={id}
+            data-type={data.type}
+            data-start={data.start}
+            data-end={data.end}
+            data-lit={data.lit}
+            onClick={data.onSelect}
+          >
+            {data.type}
+          </button>
+        </EdgeLabelRenderer>
+      ) : null}
+    </>
+  );
+}
+const nodeTypes = { evidence: EvidenceNode };
+const edgeTypes = { evidence: EvidenceEdge };
+function nodeSelection(n: GraphNode, title: string): GraphSelection {
+  return { kind: "graphElement", elementId: n.elementId, title, element: n, direction: null };
+}
+function edgeSelection(e: GraphEdge, labels: Map<string, string>): GraphSelection {
+  return { kind: "graphElement", elementId: e.elementId, title: e.type, element: e, direction: { start: labels.get(e.startElementId) ?? e.startElementId, end: labels.get(e.endElementId) ?? e.endElementId } };
+}
+export function EvidenceGraph({ graph }: { graph: GraphData }) {
+  const wb = useWorkbench();
+  const selectedId = wb.selection?.kind === "graphElement" ? wb.selection.elementId : null;
+  const base = useMemo(() => layout(graph), [graph]);
+  const lit = useMemo(() => litElements(graph, selectedId), [graph, selectedId]);
+  const isLit = (id: string) => lit === null || lit.has(id);
+  const labels = useMemo(() => new Map(base.nodes.map((n) => [n.node.elementId, n.label])), [base]);
+  const nodes: FlowNode[] = base.nodes.map((n) => ({
+    id: n.node.elementId,
+    type: "evidence",
+    position: { x: n.x, y: n.y },
+    width: NODE_W,
+    height: NODE_H,
+    draggable: false,
+    connectable: false,
+    data: { label: n.label, role: n.role, lit: isLit(n.node.elementId), selected: selectedId === n.node.elementId, onSelect: () => select(nodeSelection(n.node, ROLE_TITLE[n.role])) },
+  }));
+  const edges: FlowEdge[] = base.edges.map(({ edge: e, sourceHandle, targetHandle }) => {
+    const on = isLit(e.elementId);
+    const color = lit !== null && on ? ACCENT : MUTED;
+    return {
+      id: e.elementId,
+      type: "evidence",
+      source: e.startElementId,
+      target: e.endElementId,
+      sourceHandle,
+      targetHandle,
+      markerEnd: { type: MarkerType.ArrowClosed, width: 16, height: 16, color },
+      style: { stroke: color, strokeWidth: selectedId === e.elementId ? 2.5 : 1.5, opacity: on ? 1 : 0.15, strokeDasharray: e.type === "REGISTERED_BY" ? "5 4" : undefined },
+      data: { type: e.type, start: e.startElementId, end: e.endElementId, lit: on, selected: selectedId === e.elementId, onSelect: () => select(edgeSelection(e, labels)) },
+    };
+  });
+  return (
+    <div className="h-[420px] w-full rounded border border-border" data-testid="graph" aria-label="Evidence graph">
+      <ReactFlow
+        nodes={nodes}
+        edges={edges}
+        nodeTypes={nodeTypes}
+        edgeTypes={edgeTypes}
+        fitView
+        fitViewOptions={{ padding: 0.08 }}
+        minZoom={0.1}
+        nodesDraggable={false}
+        nodesConnectable={false}
+        onNodeClick={(_, n) => n.data.onSelect()}
+        onEdgeClick={(_, e) => e.data?.onSelect()}
+        onPaneClick={() => {
+          if (selectedId !== null) select(null);
+        }}
+      >
+        <Controls showInteractive={false} />
+      </ReactFlow>
+    </div>
+  );
+}

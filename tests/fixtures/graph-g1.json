@@ -1,0 +1,377 @@
+{
+ "nodes": [
+  {
+   "kind": "node",
+   "elementId": "4:rl-id:n47",
+   "labels": [
+    "Organization"
+   ],
+   "properties": {
+    "duns": 794519020,
+    "duns_s": "794519020",
+    "name": "Fenwal, Inc.",
+    "source": "SPL labeler"
+   }
+  },
+  {
+   "kind": "node",
+   "elementId": "4:rl-id:n4691",
+   "labels": [
+    "LabelVersion"
+   ],
+   "properties": {
+    "document_id": "fc8f1ca0-251a-493a-ad8e-defe2a5c7141",
+    "effective": {
+     "kind": "CypherDate",
+     "year": 2022,
+     "month": 2,
+     "day": 11
+    },
+    "in_asof": false,
+    "is_current": true,
+    "lvid": "22805f0d-ba58-41ea-b245-19980abcda22@6",
+    "lvid_s": "22805f0d-ba58-41ea-b245-19980abcda22@6",
+    "nc_asof": true,
+    "published": {
+     "kind": "CypherDate",
+     "year": 2022,
+     "month": 2,
+     "day": 14
+    },
+    "rm_asof": false,
+    "setid": "22805f0d-ba58-41ea-b245-19980abcda22",
+    "version": 6
+   }
+  },
+  {
+   "kind": "node",
+   "elementId": "4:rl-id:n36590",
+   "labels": [
+    "Declaration"
+   ],
+   "properties": {
+    "decl_id": "22805f0d-ba58-41ea-b245-19980abcda22@6#0",
+    "decl_s": "22805f0d-ba58-41ea-b245-19980abcda22@6#0",
+    "declared_name": "Baxter Healthcare Corporation",
+    "location": "author/.../assignedEntity[DUNS 059140764]/performance[0]",
+    "operation": "manufacture"
+   }
+  },
+  {
+   "kind": "node",
+   "elementId": "4:rl-id:n898",
+   "labels": [
+    "Establishment"
+   ],
+   "properties": {
+    "address": "65 Pitts Station Rd, Marion, North Carolina (NC) 28752, United States (USA)",
+    "country": "USA",
+    "declared_name": "Baxter Healthcare Corporation",
+    "decrs_name": "Baxter Healthcare Corporation",
+    "duns": 59140764,
+    "duns_s": "059140764",
+    "fei": "0001025114",
+    "identity_basis": "DECRS 2026-12-04 by DUNS"
+   }
+  },
+  {
+   "kind": "node",
+   "elementId": "4:rl-id:n35",
+   "labels": [
+    "Organization"
+   ],
+   "properties": {
+    "duns": 5083209,
+    "duns_s": "005083209",
+    "name": "Baxter Healthcare Corporation",
+    "source": "SPL labeler"
+   }
+  },
+  {
+   "kind": "node",
+   "elementId": "4:rl-id:n6333",
+   "labels": [
+    "LabelVersion"
+   ],
+   "properties": {
+    "document_id": "a4ee4dcf-ebb9-4eaa-9630-293e8cd0655e",
+    "effective": {
+     "kind": "CypherDate",
+     "year": 2022,
+     "month": 2,
+     "day": 11
+    },
+    "in_asof": false,
+    "is_current": true,
+    "lvid": "a63da38d-1fea-4ee0-a70b-55c891a5ebcc@5",
+    "lvid_s": "a63da38d-1fea-4ee0-a70b-55c891a5ebcc@5",
+    "nc_asof": true,
+    "published": {
+     "kind": "CypherDate",
+     "year": 2022,
+     "month": 2,
+     "day": 14
+    },
+    "rm_asof": false,
+    "setid": "a63da38d-1fea-4ee0-a70b-55c891a5ebcc",
+    "version": 5
+   }
+  },
+  {
+   "kind": "node",
+   "elementId": "4:rl-id:n42855",
+   "labels": [
+    "Declaration"
+   ],
+   "properties": {
+    "decl_id": "a63da38d-1fea-4ee0-a70b-55c891a5ebcc@5#0",
+    "decl_s": "a63da38d-1fea-4ee0-a70b-55c891a5ebcc@5#0",
+    "declared_name": "Baxter Healthcare Corporation",
+    "location": "author/.../assignedEntity[DUNS 059140764]/performance[0]",
+    "operation": "manufacture"
+   }
+  },
+  {
+   "kind": "node",
+   "elementId": "4:rl-id:n6414",
+   "labels": [
+    "LabelVersion"
+   ],
+   "properties": {
+    "document_id": "052fbb41-5092-4bdb-a356-cbf27ce5bf23",
+    "effective": {
+     "kind": "CypherDate",
+     "year": 2022,
+     "month": 2,
+     "day": 11
+    },
+    "in_asof": false,
+    "is_current": false,
+    "lvid": "ab19b011-0a51-4f04-9881-d9fc7cae95ae@6",
+    "lvid_s": "ab19b011-0a51-4f04-9881-d9fc7cae95ae@6",
+    "nc_asof": true,
+    "published": {
+     "kind": "CypherDate",
+     "year": 2022,
+     "month": 2,
+     "day": 14
+    },
+    "rm_asof": false,
+    "setid": "ab19b011-0a51-4f04-9881-d9fc7cae95ae",
+    "version": 6
+   }
+  },
+  {
+   "kind": "node",
+   "elementId": "4:rl-id:n43298",
+   "labels": [
+    "Declaration"
+   ],
+   "properties": {
+    "decl_id": "ab19b011-0a51-4f04-9881-d9fc7cae95ae@6#0",
+    "decl_s": "ab19b011-0a51-4f04-9881-d9fc7cae95ae@6#0",
+    "declared_name": "Baxter Healthcare Corporation",
+    "location": "author/.../assignedEntity[DUNS 059140764]/performance[0]",
+    "operation": "manufacture"
+   }
+  },
+  {
+   "kind": "node",
+   "elementId": "4:rl-id:n6436",
+   "labels": [
+    "LabelVersion"
+   ],
+   "properties": {
+    "document_id": "f2b75651-90cf-4982-9762-76db5f0524d1",
+    "effective": {
+     "kind": "CypherDate",
+     "year": 2022,
+     "month": 2,
+     "day": 11
+    },
+    "in_asof": false,
+    "is_current": true,
+    "lvid": "ac8971a9-36d0-43c9-9121-ba5e58c28bed@5",
+    "lvid_s": "ac8971a9-36d0-43c9-9121-ba5e58c28bed@5",
+    "nc_asof": true,
+    "published": {
+     "kind": "CypherDate",
+     "year": 2022,
+     "month": 2,
+     "day": 14
+    },
+    "rm_asof": false,
+    "setid": "ac8971a9-36d0-43c9-9121-ba5e58c28bed",
+    "version": 5
+   }
+  },
+  {
+   "kind": "node",
+   "elementId": "4:rl-id:n43350",
+   "labels": [
+    "Declaration"
+   ],
+   "properties": {
+    "decl_id": "ac8971a9-36d0-43c9-9121-ba5e58c28bed@5#0",
+    "decl_s": "ac8971a9-36d0-43c9-9121-ba5e58c28bed@5#0",
+    "declared_name": "Baxter Healthcare Corporation",
+    "location": "author/.../assignedEntity[DUNS 059140764]/performance[0]",
+    "operation": "manufacture"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "kind": "relationship",
+   "elementId": "5:rl-id:r3468",
+   "type": "LABELED_BY",
+   "startElementId": "4:rl-id:n4691",
+   "endElementId": "4:rl-id:n47",
+   "properties": {}
+  },
+  {
+   "kind": "relationship",
+   "elementId": "5:rl-id:r48288",
+   "type": "DECLARES",
+   "startElementId": "4:rl-id:n4691",
+   "endElementId": "4:rl-id:n36590",
+   "properties": {}
+  },
+  {
+   "kind": "relationship",
+   "elementId": "5:rl-id:r71784",
+   "type": "AT",
+   "startElementId": "4:rl-id:n36590",
+   "endElementId": "4:rl-id:n898",
+   "properties": {}
+  },
+  {
+   "kind": "relationship",
+   "elementId": "5:rl-id:r82421",
+   "type": "REGISTERED_BY",
+   "startElementId": "4:rl-id:n898",
+   "endElementId": "4:rl-id:n35",
+   "properties": {
+    "source": "DECRS 2026-12-04"
+   }
+  },
+  {
+   "kind": "relationship",
+   "elementId": "5:rl-id:r5104",
+   "type": "LABELED_BY",
+   "startElementId": "4:rl-id:n6333",
+   "endElementId": "4:rl-id:n47",
+   "properties": {}
+  },
+  {
+   "kind": "relationship",
+   "elementId": "5:rl-id:r54553",
+   "type": "DECLARES",
+   "startElementId": "4:rl-id:n6333",
+   "endElementId": "4:rl-id:n42855",
+   "properties": {}
+  },
+  {
+   "kind": "relationship",
+   "elementId": "5:rl-id:r78049",
+   "type": "AT",
+   "startElementId": "4:rl-id:n42855",
+   "endElementId": "4:rl-id:n898",
+   "properties": {}
+  },
+  {
+   "kind": "relationship",
+   "elementId": "5:rl-id:r5185",
+   "type": "LABELED_BY",
+   "startElementId": "4:rl-id:n6414",
+   "endElementId": "4:rl-id:n47",
+   "properties": {}
+  },
+  {
+   "kind": "relationship",
+   "elementId": "5:rl-id:r54996",
+   "type": "DECLARES",
+   "startElementId": "4:rl-id:n6414",
+   "endElementId": "4:rl-id:n43298",
+   "properties": {}
+  },
+  {
+   "kind": "relationship",
+   "elementId": "5:rl-id:r78492",
+   "type": "AT",
+   "startElementId": "4:rl-id:n43298",
+   "endElementId": "4:rl-id:n898",
+   "properties": {}
+  },
+  {
+   "kind": "relationship",
+   "elementId": "5:rl-id:r5207",
+   "type": "LABELED_BY",
+   "startElementId": "4:rl-id:n6436",
+   "endElementId": "4:rl-id:n47",
+   "properties": {}
+  },
+  {
+   "kind": "relationship",
+   "elementId": "5:rl-id:r55048",
+   "type": "DECLARES",
+   "startElementId": "4:rl-id:n6436",
+   "endElementId": "4:rl-id:n43350",
+   "properties": {}
+  },
+  {
+   "kind": "relationship",
+   "elementId": "5:rl-id:r78544",
+   "type": "AT",
+   "startElementId": "4:rl-id:n43350",
+   "endElementId": "4:rl-id:n898",
+   "properties": {}
+  }
+ ],
+ "paths": [
+  [
+   "4:rl-id:n47",
+   "5:rl-id:r3468",
+   "4:rl-id:n4691",
+   "5:rl-id:r48288",
+   "4:rl-id:n36590",
+   "5:rl-id:r71784",
+   "4:rl-id:n898",
+   "5:rl-id:r82421",
+   "4:rl-id:n35"
+  ],
+  [
+   "4:rl-id:n47",
+   "5:rl-id:r5104",
+   "4:rl-id:n6333",
+   "5:rl-id:r54553",
+   "4:rl-id:n42855",
+   "5:rl-id:r78049",
+   "4:rl-id:n898",
+   "5:rl-id:r82421",
+   "4:rl-id:n35"
+  ],
+  [
+   "4:rl-id:n47",
+   "5:rl-id:r5185",
+   "4:rl-id:n6414",
+   "5:rl-id:r54996",
+   "4:rl-id:n43298",
+   "5:rl-id:r78492",
+   "4:rl-id:n898",
+   "5:rl-id:r82421",
+   "4:rl-id:n35"
+  ],
+  [
+   "4:rl-id:n47",
+   "5:rl-id:r5207",
+   "4:rl-id:n6436",
+   "5:rl-id:r55048",
+   "4:rl-id:n43350",
+   "5:rl-id:r78544",
+   "4:rl-id:n898",
+   "5:rl-id:r82421",
+   "4:rl-id:n35"
+  ]
+ ]
+}

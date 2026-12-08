@@ -14,6 +14,7 @@ import type { StoreInfo } from "../relate/store.js";
 import { runTool } from "../tools/run.js";
 import type { QueryExecutor } from "../tools/run.js";
 import { buildPanels } from "../evidence/deterministic.js";
+import { buildGraph } from "../evidence/graph.js";
 import { Registry } from "../evidence/registry.js";
 import { modelTextFor } from "../tools/run.js";
 export const RELATE_VERSION = "1.5.0";
@@ -125,12 +126,7 @@ export function createApp(deps: AppDeps): Hono {
     const id = c.req.param("id");
     if (!manager.info(id)) return error(c, 404, "NOT_FOUND", "unknown investigation");
     const reg = manager.registry(id);
-    const els = reg?.elements ?? [];
-    return c.json({
-      id,
-      nodes: els.filter((e) => e.kind === "node"),
-      edges: els.filter((e) => e.kind === "relationship"),
-    });
+    return c.json({ id, ...(reg ? buildGraph(reg) : { nodes: [], edges: [], paths: [] }) });
   });
   app.get("/api/investigations/:id/entities/:elementId", (c) => {
     const id = c.req.param("id");

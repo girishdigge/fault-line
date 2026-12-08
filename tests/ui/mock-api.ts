@@ -28,6 +28,8 @@ export interface MockOptions {
   streams: Record<string, string>;
   /** Called with the browser's currentId at the moment each start/cancel request arrives. */
   onRequest?: (kind: "start" | "cancel", currentIdInBrowser: string | null, id: string | null) => void;
+  /** Graph payload body (without id) per investigation id; default empty. */
+  graphs?: Record<string, { nodes: unknown[]; edges: unknown[]; paths?: unknown[] }>;
 }
 
 export async function mockApi(page: Page, opts: MockOptions): Promise<void> {
@@ -52,6 +54,6 @@ export async function mockApi(page: Page, opts: MockOptions): Promise<void> {
   });
   await page.route(/\/api\/investigations\/[^/]+\/graph$/, (r) => {
     const id = /investigations\/([^/]+)\/graph/.exec(r.request().url())?.[1] ?? "";
-    return r.fulfill({ json: { id, nodes: [], edges: [] } });
+    return r.fulfill({ json: { id, ...(opts.graphs?.[id] ?? { nodes: [], edges: [] }) } });
   });
 }

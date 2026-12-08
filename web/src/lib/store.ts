@@ -3,6 +3,7 @@
 // Cancel and new-start both bump it BEFORE any request is sent; events for any other id are discarded.
 import { useSyncExternalStore } from "react";
 import type { DeterministicPanels } from "../../../shared/panels";
+import type { GraphEdge, GraphNode } from "../graph/graph-view";
 
 export interface StepView {
   call: number;
@@ -20,7 +21,18 @@ export type Selection =
   | { kind: "product"; ndc: string }
   | { kind: "declaration"; id: string }
   | { kind: "labelVersion"; setid: string; version: number | null }
-  | { kind: "organisation"; duns: string };
+  | { kind: "organisation"; duns: string }
+  | GraphSelection;
+/** A node or relationship clicked in the evidence graph. Carries the registry element as returned by the graph route. */
+export interface GraphSelection {
+  kind: "graphElement";
+  elementId: string;
+  /** Role title (nodes) or relationship type (edges). */
+  title: string;
+  element: GraphNode | GraphEdge;
+  /** Display labels of the stored start and end nodes; null for nodes. */
+  direction: { start: string; end: string } | null;
+}
 export type RunStatus = "idle" | "starting" | "running" | "done" | "cancelled";
 
 export interface WorkbenchState {

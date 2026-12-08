@@ -1,7 +1,7 @@
 // Per-investigation registry (requirements 5.1, 10.1). Every tool result is stored by call index (0-based, in
 // execution order) and row index, with the exact text sent to the model. Relate node and relationship values
 // found in rows go into an element store keyed by elementId; nothing else may become a graph element.
-import type { GraphToolName, ToolFailure, ToolResult, ToolRow } from "../../shared/tools.js";
+import { MAX_REGISTRY_ROWS, type GraphToolName, type ToolFailure, type ToolResult, type ToolRow } from "../../shared/tools.js";
 import type { GraphNodeValue, GraphRelationshipValue } from "../relate/values.js";
 
 export type GraphElement = GraphNodeValue | GraphRelationshipValue;
@@ -57,6 +57,19 @@ export class Registry {
     return index;
   }
 
+  /**
+   * Records a deterministic server-side query that is not a model tool (e.g. the evidence-path query of graph.ts).
+   * Its text is never sent to the model, so `modelText` is empty.
+   */
+  addDeterministic(tool: string, args: Record<string, unknown>, rows: ToolRow[]): number {
+    const index = this.calls.length;
+    const kept = rows.slice(0, MAX_REGISTRY_ROWS);
+    this.calls.push({ index, tool, args, ok: true, rows: kept, totalRows: rows.length, rowsCapped: rows.length > kept.length, modelText: "", error: null });
+    kept.forEach((row, r) => {
+      for (const [field, value] of Object.entries(row)) this.collect(value, { call: index, row: r, field });
+    });
+    return index;
+  }
   private collect(value: unknown, at: ElementLocation): void {
     if (Array.isArray(value)) {
       for (const v of value) this.collect(v, at);

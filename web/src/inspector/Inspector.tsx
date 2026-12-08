@@ -2,7 +2,8 @@
 // Content comes from the deterministic panels only. Published and effective dates are separate fields, and the snapshot
 // badge is always visible. No `stored_date` is ever read or shown.
 import { Badge } from "@/components/ui/badge";
-import { select, useWorkbench, type Selection } from "@/lib/store";
+import { select, useWorkbench, type GraphSelection, type Selection } from "@/lib/store";
+import { formatValue, HIDDEN_PROPERTIES } from "../graph/graph-view";
 import { formatProvenance, type DeterministicPanels, type LabelVersionChangesPanel } from "../../../shared/panels";
 import { SEMANTICS_NOTES } from "../../../shared/semantics";
 import { CLASS_LABEL, STATE_LABEL } from "../products/product-view";
@@ -180,7 +181,42 @@ function OrganisationView({ panels, duns }: { panels: DeterministicPanels; duns:
     </div>
   );
 }
-const KIND_LABEL: Record<Selection["kind"], string> = { product: "Product", declaration: "Declaration", labelVersion: "Label version", organisation: "Organisation" };
+const DATE_TEST_ID: Record<string, string> = { published: "date-published", effective: "date-effective" };
+/** A registry node or relationship clicked in the evidence graph: type, stored direction, properties and notes. */
+function GraphElementView({ sel }: { sel: GraphSelection }) {
+  const el = sel.element;
+  const props = Object.entries(el.properties).filter(([k]) => !HIDDEN_PROPERTIES.has(k)).sort(([a], [b]) => a.localeCompare(b));
+  const label = el.kind === "node" ? el.labels[0] : null;
+  return (
+    <div className="flex flex-col gap-1" data-testid="graph-element-view" data-element-id={el.elementId}>
+      <Props>
+        {el.kind === "relationship" ? (
+          <>
+            <Field label="Relationship" testId="edge-type">
+              <Mono>{el.type}</Mono>
+            </Field>
+            <Field label="Direction" testId="edge-direction">
+              {sel.direction ? `${sel.direction.start} → ${sel.direction.end}` : `${el.startElementId} → ${el.endElementId}`}
+            </Field>
+          </>
+        ) : (
+          <Field label="Labels">{el.labels.join(", ")}</Field>
+        )}
+        {props.map(([k, v]) => (
+          <Field key={k} label={k} {...(DATE_TEST_ID[k] && label === "LabelVersion" ? { testId: DATE_TEST_ID[k] } : {})}>
+            <span className="break-all">{formatValue(v)}</span>
+          </Field>
+        ))}
+      </Props>
+      <Prov value={`registry element ${el.elementId}`} />
+      {el.kind === "relationship" && el.type === "REGISTERED_BY" ? <Note>{SEMANTICS_NOTES.registration}</Note> : null}
+      {el.kind === "node" && sel.title === "Current registrant" ? <Note>{SEMANTICS_NOTES.registration}</Note> : null}
+      {label === "LabelVersion" ? <Note>Published and effective are separate dates. Neither is a disruption date.</Note> : null}
+      {label === "Declaration" ? <Note>A declaration records a declared manufacturing site. It does not establish capacity, inventory or ownership.</Note> : null}
+    </div>
+  );
+}
+const KIND_LABEL: Record<Selection["kind"], string> = { product: "Product", declaration: "Declaration", labelVersion: "Label version", organisation: "Organisation", graphElement: "Graph" };
 /** G4 view: label versions at the snapshot compared with the current ones. */
 export function LabelVersionChangesView({ data }: { data: LabelVersionChangesPanel }) {
   return (
@@ -211,10 +247,12 @@ export function Inspector() {
   return (
     <section aria-label="Inspector" className="flex flex-col gap-2 rounded border border-border p-2 text-sm" data-testid="inspector">
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Inspector{sel ? ` · ${KIND_LABEL[sel.kind]}` : ""}</h3>
+        <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Inspector{sel ? ` · ${sel.kind === "graphElement" ? sel.title : KIND_LABEL[sel.kind]}` : ""}</h3>
         <Badge data-testid="snapshot-badge">Snapshot {DEFAULT_SNAPSHOT}</Badge>
       </div>
-      {panels && sel ? (
+      {sel?.kind === "graphElement" ? (
+        <GraphElementView sel={sel} />
+      ) : panels && sel ? (
         sel.kind === "product" ? (
           <ProductView panels={panels} ndc={sel.ndc} />
         ) : sel.kind === "labelVersion" ? (
