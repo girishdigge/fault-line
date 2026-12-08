@@ -13,6 +13,14 @@ export interface StepView {
   error: string | null;
 }
 
+/**
+ * What the user has selected for inspection. The inspector (web/src/inspector) reads this.
+ */
+export type Selection =
+  | { kind: "product"; ndc: string }
+  | { kind: "declaration"; id: string }
+  | { kind: "labelVersion"; setid: string; version: number | null }
+  | { kind: "organisation"; duns: string };
 export type RunStatus = "idle" | "starting" | "running" | "done" | "cancelled";
 
 export interface WorkbenchState {
@@ -29,6 +37,10 @@ export interface WorkbenchState {
   panelsIncomplete: boolean;
   /** Raw `finding` event payload (rendered by the finding panel in task 7.2). */
   finding: Record<string, unknown> | null;
+  /** Current inspection target. Cleared by every start and cancel, so it never outlives its investigation. */
+  selection: Selection | null;
+  /** Product names loaded on demand from inspect_product_declaration rows, keyed by NDC. Absent means "name not loaded". */
+  productNames: Record<string, string>;
 }
 
 const initial: WorkbenchState = {
@@ -41,6 +53,8 @@ const initial: WorkbenchState = {
   panels: null,
   panelsIncomplete: false,
   finding: null,
+  selection: null,
+  productNames: {},
 };
 
 let state: WorkbenchState = initial;
@@ -88,10 +102,19 @@ export function abortStart(generation: number): void {
 /** Cancel: bumps currentId first and returns the id to cancel on the server. Partial panels stay, marked incomplete. */
 export function beginCancel(): string | null {
   const previous = state.currentId;
-  set({ currentId: null, generation: state.generation + 1, status: "cancelled", runState: "CANCELLED", panelsIncomplete: true });
+  set({ currentId: null, generation: state.generation + 1, status: "cancelled", runState: "CANCELLED", panelsIncomplete: true, selection: null });
   return previous;
 }
 
+export function select(selection: Selection | null): void {
+  set({ selection });
+}
+/** Stores a loaded name only while `id` is still the current investigation. Returns false when the result is stale. */
+export function setProductName(id: string, ndc: string, name: string): boolean {
+  if (state.currentId !== id) return false;
+  set({ productNames: { ...state.productNames, [ndc]: name } });
+  return true;
+}
 export type EventName = "panel" | "step" | "finding" | "state" | "done";
 const EVENT_NAMES: readonly EventName[] = ["panel", "step", "finding", "state", "done"];
 export const EVENT_NAMES_LIST = EVENT_NAMES;

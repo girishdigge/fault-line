@@ -11,6 +11,9 @@ import { StateBanner } from "../panels/Banners";
 import { ExclusionSummaryCard, PartiesCard, SubjectCard } from "../panels/DeterministicPanels";
 import { readFinding } from "../panels/finding-view";
 import { LimitationsPanel, NarrativePanel } from "../panels/Narrative";
+import { Inspector } from "../inspector/Inspector";
+import { ProductTable } from "../products/ProductTable";
+import { VersionRowsCard } from "../products/VersionRowsCard";
 
 const Heading = ({ children }: { children: string }) => <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{children}</h2>;
 
@@ -108,6 +111,8 @@ export function CenterPane() {
           {finding ? <NarrativePanel finding={finding} /> : null}
           {panels?.subject ? <PartiesCard panels={panels} /> : null}
           {panels?.subject ? <ExclusionSummaryCard panels={panels} /> : null}
+          {panels?.subject && panels.products.length > 0 ? <ProductTable panels={panels} finding={finding} /> : null}
+          {panels?.subject ? <VersionRowsCard panels={panels} /> : null}
           <LimitationsPanel rows={panels?.limitations ?? finding?.limitations ?? []} />
         </motion.div>
       )}
@@ -130,6 +135,9 @@ export function RightPane() {
           No graph yet. Nodes and relationships appear here only when a query has returned them.
         </p>
       )}
+      <div className="mt-3">
+        <Inspector />
+      </div>
     </div>
   );
 }
