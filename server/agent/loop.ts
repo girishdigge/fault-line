@@ -215,6 +215,8 @@ export async function runLoop(question: string, deps: LoopDeps): Promise<LoopRes
     input.push(...view.output);
     for (const call of calls) {
       const name = typeof call["name"] === "string" ? call["name"] : "";
+      // Requirement 12.2: cancellation is checked between tool calls, before the next tool starts.
+      if (signal.aborted) return finish("CANCELLED", "ABORTED_BETWEEN_TOOLS");
       const callId = typeof call["call_id"] === "string" ? call["call_id"] : "";
       const parsed = parseJson(call["arguments"]);
       const args: unknown = parsed.ok ? parsed.value : null;
