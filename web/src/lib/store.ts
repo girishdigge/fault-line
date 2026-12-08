@@ -1,0 +1,136 @@
+// Client store with the stale-result guard (requirement 12.3; design §8).
+// `currentId` is the only investigation whose events and query results may render.
+// Cancel and new-start both bump it BEFORE any request is sent; events for any other id are discarded.
+import { useSyncExternalStore } from "react";
+import type { DeterministicPanels } from "../../../shared/panels";
+
+export interface StepView {
+  call: number;
+  tool: string;
+  ok: boolean;
+  rows: number;
+  ms: number;
+  error: string | null;
+}
+
+export type RunStatus = "idle" | "starting" | "running" | "done" | "cancelled";
+
+export interface WorkbenchState {
+  /** null while idle, or between a bump and the server's reply. */
+  currentId: string | null;
+  /** Incremented by every bump; lets a late start reply recognise that it is out of date. */
+  generation: number;
+  status: RunStatus;
+  /** Server investigation state (RUNNING, COMPLETED, CANCELLED, ERROR_*, NARRATIVE_*). */
+  runState: string | null;
+  reason: string | null;
+  steps: StepView[];
+  panels: DeterministicPanels | null;
+  panelsIncomplete: boolean;
+  /** Raw `finding` event payload (rendered by the finding panel in task 7.2). */
+  finding: Record<string, unknown> | null;
+}
+
+const initial: WorkbenchState = {
+  currentId: null,
+  generation: 0,
+  status: "idle",
+  runState: null,
+  reason: null,
+  steps: [],
+  panels: null,
+  panelsIncomplete: false,
+  finding: null,
+};
+
+let state: WorkbenchState = initial;
+const listeners = new Set<() => void>();
+
+function set(patch: Partial<WorkbenchState>): void {
+  state = { ...state, ...patch };
+  for (const l of [...listeners]) l();
+}
+
+export const getState = (): WorkbenchState => state;
+export const subscribe = (l: () => void): (() => void) => {
+  listeners.add(l);
+  return () => {
+    listeners.delete(l);
+  };
+};
+export const useWorkbench = (): WorkbenchState => useSyncExternalStore(subscribe, getState, getState);
+
+/** Test-only reset. */
+export function resetStore(): void {
+  state = { ...initial, generation: state.generation + 1 };
+  for (const l of [...listeners]) l();
+}
+
+/** New start: bumps currentId (to null) and clears everything from the previous run. Returns the generation to pass to `attachId`. */
+export function beginStart(): number {
+  const generation = state.generation + 1;
+  set({ ...initial, generation, status: "starting" });
+  return generation;
+}
+
+/** Binds the server-issued id, but only when no later bump happened. Returns false when the reply is stale. */
+export function attachId(generation: number, id: string): boolean {
+  if (state.generation !== generation) return false;
+  set({ currentId: id, status: "running", runState: "RUNNING" });
+  return true;
+}
+
+/** Start failed (409, 400, network): back to idle unless something newer happened. */
+export function abortStart(generation: number): void {
+  if (state.generation === generation) set({ ...initial, generation });
+}
+
+/** Cancel: bumps currentId first and returns the id to cancel on the server. Partial panels stay, marked incomplete. */
+export function beginCancel(): string | null {
+  const previous = state.currentId;
+  set({ currentId: null, generation: state.generation + 1, status: "cancelled", runState: "CANCELLED", panelsIncomplete: true });
+  return previous;
+}
+
+export type EventName = "panel" | "step" | "finding" | "state" | "done";
+const EVENT_NAMES: readonly EventName[] = ["panel", "step", "finding", "state", "done"];
+export const EVENT_NAMES_LIST = EVENT_NAMES;
+export const isEventName = (v: string): v is EventName => (EVENT_NAMES as readonly string[]).includes(v);
+
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** Applies one SSE event. Returns false (and changes nothing) when its id is not `currentId`. */
+export function applyEvent(name: EventName, data: unknown): boolean {
+  if (!isRecord(data) || typeof data["id"] !== "string" || data["id"] !== state.currentId) return false;
+  switch (name) {
+    case "step": {
+      const s = data["step"];
+      if (!isRecord(s)) return true;
+      const step: StepView = {
+        call: Number(s["call"] ?? state.steps.length),
+        tool: String(s["tool"] ?? "unknown"),
+        ok: s["ok"] === true,
+        rows: Number(s["rows"] ?? 0),
+        ms: Number(s["ms"] ?? 0),
+        error: typeof s["error"] === "string" ? s["error"] : null,
+      };
+      set({ steps: [...state.steps, step] });
+      return true;
+    }
+    case "panel": {
+      const p = data["panels"];
+      if (isRecord(p)) set({ panels: p as unknown as DeterministicPanels, panelsIncomplete: data["incomplete"] === true });
+      return true;
+    }
+    case "finding":
+      set({ finding: data });
+      return true;
+    case "state":
+    case "done": {
+      const runState = typeof data["state"] === "string" ? data["state"] : state.runState;
+      const reason = typeof data["reason"] === "string" ? data["reason"] : null;
+      set({ runState, reason, ...(name === "done" ? { status: "done" as const } : {}) });
+      return true;
+    }
+  }
+}

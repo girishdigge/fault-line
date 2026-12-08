@@ -10,5 +10,11 @@
     "server/**/*.ts",
     "tests/**/*.ts"
   ],
-  "exclude": ["node_modules", "**/node_modules", "**/dist", "web"]
+  "exclude": [
+    "node_modules",
+    "**/node_modules",
+    "**/dist",
+    "web",
+    "tests/ui"
+  ]
 }
