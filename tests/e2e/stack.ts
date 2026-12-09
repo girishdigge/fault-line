@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { fileURLToPath } from "node:url";
 import { serve } from "@hono/node-server";
+import { EXPLORE_TEMPLATES } from "../../server/explore/templates.js";
 import { GRAPH_TEMPLATES } from "../../server/evidence/graph.js";
 import { createApp } from "../../server/http/routes.js";
 import { InvestigationManager, type ManagerOptions } from "../../server/investigations/manager.js";
@@ -23,7 +24,7 @@ export { EXPECTED_SHA256, TEST_KEY };
 export const WRITE_PROBE = "__write_probe";
 
 export async function openRealStore(): Promise<void> {
-  await openStore({ templates: { ...TEMPLATES, ...GRAPH_TEMPLATES, [WRITE_PROBE]: "CREATE (:E2eWriteProbe {x: 1})" } });
+  await openStore({ templates: { ...TEMPLATES, ...GRAPH_TEMPLATES, ...EXPLORE_TEMPLATES, [WRITE_PROBE]: "CREATE (:E2eWriteProbe {x: 1})" } });
 }
 
 export interface Stack {

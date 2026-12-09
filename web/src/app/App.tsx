@@ -1,15 +1,31 @@
 import { MotionConfig } from "motion/react";
 import { Group, Panel, Separator } from "react-resizable-panels";
+import { useState } from "react";
 import { Toaster } from "sonner";
+import { ConcentrationView } from "../explore/ConcentrationView";
+import { ExplorerView } from "../explore/ExplorerView";
+import { TemporalView } from "../explore/TemporalView";
 import { CenterPane, LeftPane, RightPane } from "./Panes";
 import { useHealth } from "./hooks";
 
-function Header() {
+type View = "guided" | "explorer" | "concentration" | "temporal";
+const TABS: { id: View; label: string }[] = [
+  { id: "guided", label: "Guided investigation" },
+  { id: "explorer", label: "Network explorer" },
+  { id: "concentration", label: "Site concentration" },
+  { id: "temporal", label: "Label versions" },
+];
+function Header({ view, setView }: { view: View; setView: (v: View) => void }) {
   const health = useHealth();
   const h = health.data;
   return (
     <header className="flex items-center justify-between gap-4 border-b border-border px-3 py-2">
       <h1 className="text-base font-semibold">Fault Line</h1>
+      <nav aria-label="Workspace views" className="flex gap-1" role="tablist">
+        {TABS.map((t) => (
+          <button key={t.id} type="button" role="tab" aria-selected={view === t.id} data-testid={`tab-${t.id}`} onClick={() => setView(t.id)} className={`rounded px-2 py-1 text-xs ${view === t.id ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}>{t.label}</button>
+        ))}
+      </nav>
       <p className="truncate text-xs text-muted-foreground" data-testid="health">
         {health.isError
           ? "Server unavailable"
@@ -22,12 +38,18 @@ function Header() {
 }
 
 export function App() {
+  const [view, setView] = useState<View>("guided");
+  const [openKey, setOpenKey] = useState<string | null>(null);
+  const openInExplorer = (key: string) => { setOpenKey(key); setView("explorer"); };
   return (
     <MotionConfig reducedMotion="user">
       <div className="flex h-full flex-col" data-testid="shell">
-        <Header />
+        <Header view={view} setView={setView} />
         <main className="min-h-0 flex-1">
-          <Group orientation="horizontal" id="fault-line-layout">
+          <div className={view === "explorer" ? "h-full" : "hidden"}><ExplorerView openKey={openKey} onOpened={() => setOpenKey(null)} active={view === "explorer"} /></div>
+          {view === "concentration" ? <ConcentrationView onOpen={openInExplorer} /> : null}
+          {view === "temporal" ? <TemporalView onOpen={openInExplorer} /> : null}
+          {view === "guided" ? <Group orientation="horizontal" id="fault-line-layout">
             <Panel id="left" defaultSize="26%" minSize="18%">
               <LeftPane />
             </Panel>
@@ -39,7 +61,7 @@ export function App() {
             <Panel id="right" defaultSize="34%" minSize="18%">
               <RightPane />
             </Panel>
-          </Group>
+          </Group> : null}
         </main>
         <Toaster position="bottom-right" />
       </div>

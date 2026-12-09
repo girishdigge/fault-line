@@ -1,0 +1,107 @@
+/// <reference lib="dom" />
+// Explorer e2e: Vite UI, real read-only store behind the loopback stack. No mocks, no key. Also captures the demo screenshots.
+import { expect, test, type Page } from "@playwright/test";
+import { EXPECTED_SHA256, openRealStore, startStack, storeHash, type Stack } from "./stack.js";
+let stack: Stack;
+const SHOTS = "docs/product-excellence/screenshots";
+test.beforeAll(async () => {
+  await openRealStore();
+  stack = await startStack();
+});
+test.afterAll(async () => {
+  await stack.close();
+  expect(storeHash()).toBe(EXPECTED_SHA256);
+});
+async function connect(page: Page): Promise<void> {
+  await page.route("**/api/**", async (route) => {
+    const u = new URL(route.request().url());
+    await route.fulfill({ response: await route.fetch({ url: `${stack.base}${u.pathname}${u.search}` }) });
+  });
+  await page.goto("/");
+  await page.getByTestId("tab-explorer").click();
+}
+async function openFirst(page: Page, q: string, label: string): Promise<void> {
+  await page.getByTestId("x-search").fill(q);
+  await page.getByTestId("x-result").filter({ hasText: label }).first().click();
+  await expect(page.getByTestId("x-node").first()).toBeVisible();
+}
+test("search, open, expand, select edge, filter, back and reset", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await connect(page);
+  await expect(page.getByTestId("x-empty")).toBeVisible();
+  await page.screenshot({ path: `${SHOTS}/01-initial-1440.png` });
+  await openFirst(page, "830016429", "Establishment");
+  await expect(page.getByTestId("x-selected-title")).toContainText("A-S Medication Solutions");
+  await page.screenshot({ path: `${SHOTS}/02-search-selected-1440.png` });
+  // 124 relationships, 25 loaded: the graph says it is partial.
+  await expect(page.getByTestId("x-partial")).toContainText("Not a complete network");
+  await expect(page.getByTestId("x-node")).toHaveCount(26);
+  await page.getByTestId("x-expand").click();
+  await expect(page.getByTestId("x-node")).toHaveCount(51);
+  await page.screenshot({ path: `${SHOTS}/03-expanded-1440.png` });
+  // Edge selection shows stored direction.
+  const label = page.getByTestId("x-edge-label").first();
+  await expect(label).toBeVisible();
+  await page.getByTestId("x-legend").getByText("AT").click(); // hide AT edges
+  await expect(page.getByTestId("x-edge-label")).toHaveCount(0);
+  await page.getByTestId("x-legend").getByText("AT").click();
+  await expect(page.getByTestId("x-back")).toBeEnabled();
+  await page.getByTestId("x-back").click();
+  await expect(page.getByTestId("x-node")).toHaveCount(26);
+  await page.getByTestId("x-reset").click();
+  await expect(page.getByTestId("x-empty")).toBeVisible();
+});
+test("relationship inspector, path exploration and layouts keep the selection", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await connect(page);
+  await openFirst(page, "830016429", "Establishment");
+  await page.getByTestId("x-path-start").click();
+  // Pick a declaration node adjacent to the site and ask for the path.
+  const decl = page.locator('[data-testid="x-node"][data-label="Declaration"]').first();
+  await decl.click();
+  await page.getByTestId("x-find-path").click();
+  await expect(page.getByTestId("x-path")).toContainText("1 stored relationship");
+  await expect(page.getByTestId("x-path-step").first()).toContainText("–AT→");
+  await page.screenshot({ path: `${SHOTS}/05-path-1440.png` });
+  await page.getByTestId("x-path-step").first().click();
+  await expect(page.getByTestId("x-edge-direction")).toContainText("→");
+  await expect(page.getByTestId("x-edge-inspector")).toContainText("Stored direction");
+  await page.screenshot({ path: `${SHOTS}/04-edge-provenance-1440.png` });
+  await page.getByRole("button", { name: "Top to bottom" }).click();
+  await expect(page.getByRole("button", { name: "Top to bottom" })).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("x-inspector-empty")).toBeVisible();
+});
+test("empty search and keyboard focus", async ({ page }) => {
+  await connect(page);
+  await page.keyboard.press("/");
+  await expect(page.getByTestId("x-search")).toBeFocused();
+  await page.getByTestId("x-search").fill("zzzznomatch");
+  await expect(page.getByTestId("x-results")).toContainText("No entity matches");
+});
+test("concentration explorer and temporal explorer", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await connect(page);
+  await page.getByTestId("tab-concentration").click();
+  await expect(page.getByTestId("x-conc-row").first()).toBeVisible();
+  await expect(page.getByTestId("x-grains")).toContainText("product NDCs");
+  await page.getByTestId("x-conc-row").first().click();
+  await expect(page.getByTestId("x-open-in-graph")).toBeVisible();
+  await page.screenshot({ path: `${SHOTS}/06-concentration-1440.png` });
+  await page.getByTestId("x-open-in-graph").click();
+  await expect(page.getByTestId("x-node").first()).toBeVisible();
+  await page.getByTestId("tab-temporal").click();
+  await expect(page.getByTestId("x-marker")).toHaveCount(2);
+  await expect(page.getByTestId("x-changes")).toContainText("does not say why");
+  await page.screenshot({ path: `${SHOTS}/07-temporal-1440.png` });
+});
+for (const [w, h] of [[1920, 1080], [1280, 720]] as const) {
+  test(`layout at ${w}x${h}`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await connect(page);
+    await openFirst(page, "830016429", "Establishment");
+    await page.screenshot({ path: `${SHOTS}/02-search-selected-${w}.png` });
+    const pane = await page.getByTestId("x-canvas").boundingBox();
+    expect(pane?.width).toBeGreaterThan(400);
+  });
+}

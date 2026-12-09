@@ -8,6 +8,7 @@ import { installShutdownHandlers, InvestigationManager } from "./investigations/
 import { createLogger } from "./log.js";
 import { openStore, StoreError, storeInfo } from "./relate/store.js";
 import { TEMPLATES } from "./tools/templates.js";
+import { EXPLORE_TEMPLATES } from "./explore/templates.js";
 import { GRAPH_TEMPLATES } from "./evidence/graph.js";
 async function main(): Promise<void> {
   let config;
@@ -23,7 +24,7 @@ async function main(): Promise<void> {
   const logger = createLogger({ secrets: [config.apiKey] });
   try {
     // The evidence-path template is server-only: runTool never dispatches it, so the model cannot reach it.
-    await openStore({ templates: { ...TEMPLATES, ...GRAPH_TEMPLATES }, ...(config.storePath ? { storePath: config.storePath } : {}) });
+    await openStore({ templates: { ...TEMPLATES, ...GRAPH_TEMPLATES, ...EXPLORE_TEMPLATES }, ...(config.storePath ? { storePath: config.storePath } : {}) });
   } catch (e) {
     if (e instanceof StoreError) {
       logger.log("error", "startup_failed", { code: e.code, message: e.message });

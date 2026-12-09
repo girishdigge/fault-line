@@ -16,6 +16,7 @@ import type { QueryExecutor } from "../tools/run.js";
 import { buildPanels } from "../evidence/deterministic.js";
 import { buildGraph } from "../evidence/graph.js";
 import { Registry } from "../evidence/registry.js";
+import { exploreRoutes } from "../explore/routes.js";
 import { modelTextFor } from "../tools/run.js";
 export const RELATE_VERSION = "1.5.0";
 export const MAX_BODY_BYTES = 8 * 1024;
@@ -153,6 +154,7 @@ export function createApp(deps: AppDeps): Hono {
     if (!result.ok) return error(c, 400, result.error.code, result.error.message);
     return c.json({ id, ndc: ndc.data, call, rows: result.rows, totalRows: result.totalRows });
   });
+  app.route("/api/explore", exploreRoutes());
   app.all("/api/*", (c) => error(c, 404, "NOT_FOUND", "no such route") as Response);
   if (deps.staticDir && existsSync(deps.staticDir)) {
     const root = normalize(deps.staticDir);
