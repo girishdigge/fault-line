@@ -30,3 +30,4 @@ scratch/
 .vscode/*
 !.vscode/extensions.json
 .kiro/settings/mcp.json
+STAGE7_EXECUTION_BACKLOG.md

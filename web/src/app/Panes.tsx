@@ -11,11 +11,13 @@ import { ErrorToast } from "../trace/ErrorToast";
 import { TracePanel } from "../trace/TracePanel";
 import { StateBanner } from "../panels/Banners";
 import { ExclusionSummaryCard, PartiesCard, SubjectCard } from "../panels/DeterministicPanels";
+import { InspectedProductsCard } from "../panels/InspectedProducts";
 import { readFinding } from "../panels/finding-view";
 import { LimitationsPanel, NarrativePanel } from "../panels/Narrative";
 import { EvidenceGraph } from "../graph/EvidenceGraph";
+import { GraphLegend } from "../graph/GraphLegend";
 import { readGraph } from "../graph/graph-view";
-import { Inspector } from "../inspector/Inspector";
+import { Inspector, LabelVersionChangesView } from "../inspector/Inspector";
 import { ProductTable } from "../products/ProductTable";
 import { VersionRowsCard } from "../products/VersionRowsCard";
 
@@ -104,6 +106,8 @@ export function CenterPane() {
           {panels ? <SubjectCard panels={panels} /> : null}
           {finding ? <NarrativePanel finding={finding} /> : null}
           {panels?.subject ? <PartiesCard panels={panels} /> : null}
+          {panels?.subject && panels.labelVersionChanges ? <LabelVersionChangesView data={panels.labelVersionChanges} /> : null}
+          {panels?.subject ? <InspectedProductsCard panels={panels} /> : null}
           {panels?.subject ? <ExclusionSummaryCard panels={panels} /> : null}
           {panels?.subject && panels.products.length > 0 ? <ProductTable panels={panels} finding={finding} /> : null}
           {panels?.subject ? <VersionRowsCard panels={panels} /> : null}
@@ -139,6 +143,7 @@ export function RightPane() {
             {data.nodes.length} nodes · {data.edges.length} edges
           </p>
           <EvidenceGraph graph={data} />
+          <GraphLegend graph={data} />
         </div>
       ) : (
         <p className="text-sm text-muted-foreground" data-testid="graph-empty">

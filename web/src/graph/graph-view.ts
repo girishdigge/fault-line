@@ -159,3 +159,22 @@ export function formatValue(v: unknown): string {
 }
 /** Properties never shown in the inspector: `stored_date` must not read as a disruption date (requirement 9.5). */
 export const HIDDEN_PROPERTIES = new Set(["stored_date"]);
+
+/** Plain-language reading of each stored relationship type, in stored direction. Fixed wording; never model-authored. */
+export const EDGE_EXPLANATION: Record<string, string> = {
+  LABELED_BY: "label version → labeler (the company named on the label)",
+  DECLARES: "label version → manufacturing declaration",
+  AT: "declaration → physical establishment (the site)",
+  REGISTERED_BY: "establishment → current registrant (current registration, not ownership)",
+};
+export interface EdgeTypeSummary {
+  type: string;
+  count: number;
+  explanation: string | null;
+}
+/** One row per relationship type actually present in the graph payload, with its count. Nothing is listed that was not returned. */
+export function edgeTypeSummary(g: GraphData): EdgeTypeSummary[] {
+  const counts = new Map<string, number>();
+  for (const e of g.edges) counts.set(e.type, (counts.get(e.type) ?? 0) + 1);
+  return [...counts.entries()].map(([type, count]) => ({ type, count, explanation: EDGE_EXPLANATION[type] ?? null }));
+}

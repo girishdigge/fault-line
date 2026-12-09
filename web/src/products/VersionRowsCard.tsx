@@ -5,6 +5,9 @@ import { CLASS_LABEL } from "./product-view";
 export function VersionRowsCard({ panels }: { panels: DeterministicPanels }) {
   const v = panels.versionRows;
   if (!v) return null;
+  const x = panels.exclusionSummary;
+  // Derived only when the two panels agree: the version-grain distinct count is the product-grain "no other site" count plus the mixed products.
+  const explainsGap = x !== null && v.noAlternativeDistinctProducts === x.noOther + x.mixed && x.mixed > 0;
   return (
     <section aria-label="Version rows" className="rounded border border-border p-2 text-sm" data-testid="version-rows">
       <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Version rows (product × label version)</h3>
@@ -22,6 +25,11 @@ export function VersionRowsCard({ panels }: { panels: DeterministicPanels }) {
           </div>
         ))}
       </dl>
+      {explainsGap && x ? (
+        <p className="text-xs italic text-muted-foreground" data-testid="vr-gap-note">
+          {v.noAlternativeDistinctProducts} distinct products here, against {x.noOther} with no other declared site at product grain: the {v.noAlternativeDistinctProducts} includes the {x.mixed} mixed product, which has at least one label version with no other declared site.
+        </p>
+      ) : null}
       <p className="text-xs italic text-muted-foreground">Version rows count one product once per label version. They are not a number of products.</p>
     </section>
   );

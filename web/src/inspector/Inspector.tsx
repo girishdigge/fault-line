@@ -229,10 +229,13 @@ export function LabelVersionChangesView({ data }: { data: LabelVersionChangesPan
         {data.note[0]?.toUpperCase()}
         {data.note.slice(1)}.
       </p>
+      <p className="text-xs italic text-muted-foreground" data-testid="lvc-dates-note">
+        Dates here are label publication dates. This comparison does not use effective dates, and neither is a disruption date.
+      </p>
       <ul className="mt-1 flex max-h-48 flex-col gap-0.5 overflow-y-auto" aria-label="Changed label versions">
         {data.rows.map((r) => (
           <li key={`${r.setid}@${r.asofVersion}`} className="text-xs" data-testid="lvc-row" data-still-declares={r.currentStillDeclares}>
-            <Link to={{ kind: "labelVersion", setid: r.setid, version: r.asofVersion }}>{r.setid.slice(0, 8)}…</Link> snapshot v{r.asofVersion ?? "?"} (published {r.asofPublished ?? "unknown"}) → current v{r.currentVersion ?? "?"} (published{" "}
+            <Mono>{r.setid.slice(0, 8)}…</Mono> snapshot v{r.asofVersion ?? "?"} (published {r.asofPublished ?? "unknown"}) → current v{r.currentVersion ?? "?"} (published{" "}
             {r.currentPublished ?? "unknown"}) · {r.currentStillDeclares ? "still declares" : "no longer declaring"}
           </li>
         ))}
@@ -267,7 +270,6 @@ export function Inspector() {
           Select a product, label version, declaration or organisation to see its properties and provenance.
         </p>
       )}
-      {panels?.subject && panels.labelVersionChanges ? <LabelVersionChangesView data={panels.labelVersionChanges} /> : null}
     </section>
   );
 }

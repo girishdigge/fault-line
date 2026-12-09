@@ -124,7 +124,7 @@ test("node and edge clicks open the inspector; REGISTERED_BY is labelled 'curren
   const inspector = page.getByTestId("inspector");
   await page.locator(edgeSel(REG_EDGE)).click();
   await expect(inspector.getByTestId("edge-type")).toHaveText("REGISTERED_BY");
-  await expect(inspector.getByTestId("edge-direction")).toHaveText(/DUNS 059140764 → Baxter Healthcare Corporation$/);
+  await expect(inspector.getByTestId("edge-direction")).toHaveText(/Establishment: .*DUNS 059140764 → Current registrant: Baxter Healthcare Corporation$/);
   await expect(inspector).toContainText("DECRS 2026-12-04");
   await expect(inspector.getByTestId("semantics-note")).toHaveText("current registration, not ownership");
   await page.locator(nodeSel(LV)).click();

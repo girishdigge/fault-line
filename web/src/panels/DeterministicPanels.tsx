@@ -25,6 +25,7 @@ export function SubjectCard({ panels }: { panels: DeterministicPanels }) {
   const dates = [e.impactPeriod && `Impact period ${e.impactPeriod}`, e.closureAnnounced && `Closure announced ${e.closureAnnounced}`, e.snapshotCutoff && `Snapshot ${e.snapshotCutoff}`].filter(Boolean);
   return (
     <div className="rounded border border-border p-2 text-sm" data-testid="subject">
+      <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground" data-testid="subject-role">Physical manufacturing establishment (the site)</div>
       <div className="font-medium">{e.name ?? "Establishment"}</div>
       <div className="text-xs text-muted-foreground">
         DUNS {e.duns}

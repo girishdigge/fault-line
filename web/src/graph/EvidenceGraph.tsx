@@ -66,6 +66,7 @@ function nodeSelection(n: GraphNode, title: string): GraphSelection {
   return { kind: "graphElement", elementId: n.elementId, title, element: n, direction: null };
 }
 function edgeSelection(e: GraphEdge, labels: Map<string, string>): GraphSelection {
+  // "Role: name" on both ends, so an establishment that carries a company name is not read as that company.
   return { kind: "graphElement", elementId: e.elementId, title: e.type, element: e, direction: { start: labels.get(e.startElementId) ?? e.startElementId, end: labels.get(e.endElementId) ?? e.endElementId } };
 }
 // React Flow 13 reads a bare number as pixels (floored), so the old `padding: 0.08` was 0 px and fitted nodes flush to the
@@ -99,7 +100,7 @@ export function EvidenceGraph({ graph }: { graph: GraphData }) {
   const base = useMemo(() => layout(graph), [graph]);
   const lit = useMemo(() => litElements(graph, selectedId), [graph, selectedId]);
   const isLit = (id: string) => lit === null || lit.has(id);
-  const labels = useMemo(() => new Map(base.nodes.map((n) => [n.node.elementId, n.label])), [base]);
+  const labels = useMemo(() => new Map(base.nodes.map((n) => [n.node.elementId, `${ROLE_TITLE[n.role]}: ${n.label}`])), [base]);
   const nodes: FlowNode[] = base.nodes.map((n) => ({
     id: n.node.elementId,
     type: "evidence",

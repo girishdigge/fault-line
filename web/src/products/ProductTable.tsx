@@ -14,7 +14,7 @@ const ROW_HEIGHT = 32;
 const VIEWPORT = 320;
 const OVERSCAN = 6;
 const CONCURRENCY = 4;
-const COLS = "grid grid-cols-[7rem_10rem_11rem_1fr_1fr] items-center gap-2 px-2";
+const COLS = "grid grid-cols-[6rem_9rem_9rem_minmax(9rem,1fr)_minmax(7rem,1fr)] items-center gap-2 px-2";
 
 function Row({ r, index, name, highlighted, selected }: { r: ProductRow; index: number; name: string | null; highlighted: boolean; selected: boolean }) {
   const mixed = r.state === "MIXED_ACROSS_VERSIONS";
@@ -47,7 +47,7 @@ function Row({ r, index, name, highlighted, selected }: { r: ProductRow; index: 
       <span role="cell">{CLASS_LABEL[r.registrantClass]}</span>
       <span role="cell" data-testid="product-name" className={name ? "" : "text-muted-foreground"}>{name ?? "name not loaded"}</span>
       <span role="cell" className="truncate" data-testid="product-versions" title={r.versions.map(versionLabel).join(", ")}>
-        {r.versions.map(versionLabel).join(", ") || "no versions"}
+        {r.versions.map(versionLabel).join(", ") || "not loaded"}
       </span>
     </div>
   );
@@ -159,7 +159,8 @@ export function ProductTable({ panels, finding }: { panels: DeterministicPanels;
           {dropped.map((d) => <li key={d.ndc}>Highlight {d.ndc} dropped: {d.reason}</li>)}
         </ul>
       ) : null}
-      <div role="table" aria-label="Product table" aria-rowcount={rows.length + 1} data-testid="product-table" data-total={all.length} data-shown={rows.length}>
+      <div className="overflow-x-auto">
+      <div role="table" aria-label="Product table" className="min-w-[40rem]" aria-rowcount={rows.length + 1} data-testid="product-table" data-total={all.length} data-shown={rows.length}>
         <div role="row" aria-rowindex={1} className={cn(COLS, "border-b border-border text-xs font-semibold")}>
           <span role="columnheader">NDC</span>
           <span role="columnheader">State</span>
@@ -179,6 +180,7 @@ export function ProductTable({ panels, finding }: { panels: DeterministicPanels;
             ))}
           </div>
         </div>
+      </div>
       </div>
       {selected ? <Detail r={selected} name={nameOf(selected)} /> : <p className="text-xs text-muted-foreground">Select a product to see its label versions and provenance.</p>}
       <p className="text-xs italic text-muted-foreground">
