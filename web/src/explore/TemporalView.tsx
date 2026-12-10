@@ -12,13 +12,13 @@ function Timeline({ t }: { t: TemporalResponse }) {
   const x = (d: number | null) => (d === null ? pad : pubs.length < 2 || max === min ? W / 2 : pad + ((d - min) / span) * (W - 2 * pad));
   return (
     <svg viewBox={`0 0 ${W} 120`} role="img" aria-label="Label version timeline on a publication-date axis" className="w-full max-w-2xl" data-testid="x-timeline">
-      <line x1={pad} y1={60} x2={W - pad} y2={60} stroke="#2a3b4e" strokeWidth={2} />
+      <line x1={pad} y1={60} x2={W - pad} y2={60} className="stroke-(--border-interactive)" strokeWidth={2} />
       {t.versions.map((v) => (
         <g key={v.key} data-testid="x-marker" data-version={v.version}>
-          <circle cx={x(day(v.published))} cy={60} r={7} fill={v.isCurrent ? "#2dd4bf" : "#111a24"} stroke={v.isCurrent ? "#2dd4bf" : "#9fb3c8"} strokeWidth={2} />
-          <text x={x(day(v.published))} y={38} textAnchor="middle" fontSize={11} fill="#e6eef7">v{v.version}{v.isCurrent ? " (current)" : ""}</text>
-          <text x={x(day(v.published))} y={84} textAnchor="middle" fontSize={10} fill="#b8c7d6">published {v.published ?? "n/a"}</text>
-          <text x={x(day(v.published))} y={98} textAnchor="middle" fontSize={10} fill="#f5b84a">effective {v.effective ?? "n/a"}</text>
+          <circle cx={x(day(v.published))} cy={60} r={7} className={v.isCurrent ? "fill-(--accent) stroke-(--accent)" : "fill-(--surface-1) stroke-(--ent-label)"} strokeWidth={2} />
+          <text x={x(day(v.published))} y={38} textAnchor="middle" fontSize={11} className="fill-(--text-1)">v{v.version}{v.isCurrent ? " (current)" : ""}</text>
+          <text x={x(day(v.published))} y={84} textAnchor="middle" fontSize={10} className="fill-(--text-2)">published {v.published ?? "n/a"}</text>
+          <text x={x(day(v.published))} y={98} textAnchor="middle" fontSize={10} className="fill-(--caution)">effective {v.effective ?? "n/a"}</text>
         </g>
       ))}
     </svg>
@@ -44,38 +44,38 @@ export function TemporalView({ onOpen }: { onOpen: (key: string) => void }) {
   const name = (duns: string) => t?.versions.flatMap((v) => v.sites).find((s) => s.duns === duns)?.name ?? duns;
   return (
     <div className="fl-dark grid h-full min-h-0 grid-cols-[20rem_minmax(0,1fr)] max-[1100px]:grid-cols-[14rem_minmax(0,1fr)]" data-testid="temporal">
-      <aside className="min-h-0 overflow-y-auto border-r border-[#223142] p-3" aria-label="Label documents with more than one stored version">
+      <aside className="min-h-0 overflow-y-auto border-r border-(--border) p-3" aria-label="Label documents with more than one stored version">
         <h2 className="fl-h">Documents with two stored versions</h2>
-        <ul className="flex flex-col gap-1">{docs.map((d) => <li key={d.setid}><button type="button" data-active={setid === d.setid} onClick={() => setSetid(d.setid)} className="fl-btn h-auto w-full flex-col items-start py-1.5 text-left" data-testid="x-doc"><span className="text-xs text-[#e6eef7]" data-stored-value={d.product !== null ? "" : undefined}>{d.product ?? "Unnamed product"}</span><span className="text-[10px] text-[#8aa0b5]">{d.labeler ?? "labeler unavailable"} · {d.setid.slice(0, 8)}…</span></button></li>)}</ul>
+        <ul className="flex flex-col gap-1">{docs.map((d) => <li key={d.setid}><button type="button" data-active={setid === d.setid} onClick={() => setSetid(d.setid)} className="fl-btn h-auto w-full flex-col items-start py-1.5 text-left" data-testid="x-doc"><span className="text-xs text-(--text-1)" data-stored-value={d.product !== null ? "" : undefined}>{d.product ?? "Unnamed product"}</span><span className="text-[10px] text-(--text-3)">{d.labeler ?? "labeler unavailable"} · {d.setid.slice(0, 8)}…</span></button></li>)}</ul>
       </aside>
       <div className="min-h-0 overflow-y-auto p-4">
-        <h2 className="text-lg font-semibold text-[#e6eef7]">Label versions and declared manufacturing sites</h2>
-        <p className="mt-1 max-w-3xl text-xs text-[#8aa0b5]">Compares the stored versions of one label document. Publication date and effective date are separate source fields and are shown separately.</p>
-        {error ? <p role="alert" className="mt-3 rounded border border-[#6b2a2a] bg-[#2a1215] p-2 text-xs text-[#ffb4b4]">{error}</p> : null}
-        {!t ? (!error ? <p className="mt-6 text-sm text-[#8aa0b5]">Loading versions…</p> : null) : (
+        <h2 className="text-lg font-semibold text-(--text-1)">Label versions and declared manufacturing sites</h2>
+        <p className="mt-1 max-w-3xl text-xs text-(--text-3)">Compares the stored versions of one label document. Publication date and effective date are separate source fields and are shown separately.</p>
+        {error ? <p role="alert" className="mt-3 rounded border border-(--danger)/30 bg-(--danger-bg) p-2 text-xs text-(--danger-text)">{error}</p> : null}
+        {!t ? (!error ? <p className="mt-6 text-sm text-(--text-3)">Loading versions…</p> : null) : (
           <>
             <Timeline t={t} />
             <div className="mt-2 grid max-w-4xl grid-cols-2 gap-3">
               {t.versions.map((v) => (
-                <section key={v.key} className="rounded border border-[#223142] p-3" data-testid="x-version">
-                  <h3 className="text-sm font-semibold text-[#e6eef7]">Version {v.version}{v.isCurrent ? " · current" : ""}</h3>
-                  <dl className="mt-1 grid grid-cols-[6rem_1fr] gap-y-0.5 text-[11px]"><dt className="text-[#8aa0b5]">Published</dt><dd>{v.published ?? "not stored"}</dd><dt className="text-[#8aa0b5]">Effective</dt><dd>{v.effective ?? "not stored"}</dd><dt className="text-[#8aa0b5]">Labeler</dt><dd data-stored-value={v.labeler !== null ? "" : undefined}>{v.labeler ?? "not stored"}</dd></dl>
+                <section key={v.key} className="rounded border border-(--border) p-3" data-testid="x-version">
+                  <h3 className="text-sm font-semibold text-(--text-1)">Version {v.version}{v.isCurrent ? " · current" : ""}</h3>
+                  <dl className="mt-1 grid grid-cols-[6rem_1fr] gap-y-0.5 text-[11px]"><dt className="text-(--text-3)">Published</dt><dd>{v.published ?? "not stored"}</dd><dt className="text-(--text-3)">Effective</dt><dd>{v.effective ?? "not stored"}</dd><dt className="text-(--text-3)">Labeler</dt><dd data-stored-value={v.labeler !== null ? "" : undefined}>{v.labeler ?? "not stored"}</dd></dl>
                   <h4 className="fl-h mt-3">Declared manufacture sites ({v.sites.length})</h4>
-                  {v.sites.length === 0 ? <p className="text-[11px] text-[#8aa0b5]">This version declares no manufacture site in the store.</p> : <ul className="flex flex-col gap-1">{v.sites.map((s) => <li key={s.key}><button type="button" className="text-left text-xs text-[#e6eef7] hover:underline" data-stored-value onClick={() => onOpen(s.key)}>{s.name}</button><span className="block text-[10px] text-[#8aa0b5]">DUNS {s.duns} · {s.productNdcs} product NDCs</span></li>)}</ul>}
+                  {v.sites.length === 0 ? <p className="text-[11px] text-(--text-3)">This version declares no manufacture site in the store.</p> : <ul className="flex flex-col gap-1">{v.sites.map((s) => <li key={s.key}><button type="button" className="text-left text-xs text-(--text-1) hover:underline" data-stored-value onClick={() => onOpen(s.key)}>{s.name}</button><span className="block text-[10px] text-(--text-3)">DUNS {s.duns} · {s.productNdcs} product NDCs</span></li>)}</ul>}
                   <button type="button" className="fl-btn mt-3" onClick={() => onOpen(v.key)}>Open version in graph</button>
                 </section>
               ))}
             </div>
-            <section className="mt-4 max-w-4xl rounded border border-[#223142] p-3" data-testid="x-changes">
-              <h3 className="text-sm font-semibold text-[#e6eef7]">Declaration differences (first stored version to last)</h3>
-              {t.versions.length < 2 ? <FixedStatement id="FS-20" className="mt-1 text-xs text-[#8aa0b5]" /> : (
+            <section className="mt-4 max-w-4xl rounded border border-(--border) p-3" data-testid="x-changes">
+              <h3 className="text-sm font-semibold text-(--text-1)">Declaration differences (first stored version to last)</h3>
+              {t.versions.length < 2 ? <FixedStatement id="FS-20" className="mt-1 text-xs text-(--text-3)" /> : (
                 <ul className="mt-2 space-y-1 text-xs">
-                  <li><span className="text-[#2dd4bf]">Declared in the later version only:</span> {t.changes.appearedInLater.length ? t.changes.appearedInLater.map(name).join("; ") : "none"}</li>
-                  <li><span className="text-[#f5b84a]">Declared in the earlier version, not the later:</span> {t.changes.absentFromLater.length ? t.changes.absentFromLater.map(name).join("; ") : "none"}</li>
-                  <li><span className="text-[#9fb3c8]">Declared in both:</span> {t.changes.unchanged.length ? t.changes.unchanged.map(name).join("; ") : "none"}</li>
+                  <li><span className="text-(--accent)">Declared in the later version only:</span> {t.changes.appearedInLater.length ? t.changes.appearedInLater.map(name).join("; ") : "none"}</li>
+                  <li><span className="text-(--caution)">Declared in the earlier version, not the later:</span> {t.changes.absentFromLater.length ? t.changes.absentFromLater.map(name).join("; ") : "none"}</li>
+                  <li><span className="text-(--text-2)">Declared in both:</span> {t.changes.unchanged.length ? t.changes.unchanged.map(name).join("; ") : "none"}</li>
                 </ul>
               )}
-              <ul className="mt-3 list-disc pl-4 text-[11px] text-[#8aa0b5]">{t.caveats.map((c) => <StatementText key={c} as="li" text={c} />)}</ul>
+              <ul className="mt-3 list-disc pl-4 text-[11px] text-(--text-3)">{t.caveats.map((c) => <StatementText key={c} as="li" text={c} />)}</ul>
             </section>
           </>
         )}

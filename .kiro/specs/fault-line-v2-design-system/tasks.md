@@ -4,7 +4,7 @@
 - **Conventions and Definition of Done:** parent `tasks.md` §Conventions. Paths are relative to the repository root.
 - No task in this plan adds a dependency (V2-R1.6).
 
-- [ ] DS-T1 Token stylesheet and cascade layering
+- [x] DS-T1 Token stylesheet and cascade layering
   - **Objective:** Introduce the design tokens and move the explorer's `.fl-*` rules into `@layer components`, so that Tailwind utilities can override them (root cause of F-04).
   - **Depends on:** V2-T0.1.
   - **Scope / files:**

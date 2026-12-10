@@ -135,24 +135,24 @@ export function ExplorerView({ openKey, onOpened, active }: { openKey: string | 
   const selectNode = (key: string) => setSel({ kind: "node", key });
   return (
     <div className="fl-dark flex h-full min-h-0 flex-col" data-testid="explorer">
-      <div className="flex flex-wrap items-center gap-2 border-b border-[#223142] px-3 py-2">
+      <div className="flex flex-wrap items-center gap-2 border-b border-(--border) px-3 py-2">
         <div className="relative w-72 max-w-full">
-          <Search size={14} className="pointer-events-none absolute left-2 top-2.5 text-[#8aa0b5]" aria-hidden />
+          <Search size={14} className="pointer-events-none absolute left-2 top-2.5 text-(--text-3)" aria-hidden />
           <input ref={searchRef} aria-label="Search entities" data-testid="x-search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search NDC, product, labeler, DUNS, FEI, set ID…  ( / )" className="fl-input w-full pl-7" />
           {query.trim().length >= 2 ? (
             <div className="fl-pop absolute left-0 top-9 z-30 max-h-[60vh] w-[26rem] overflow-y-auto" data-testid="x-results" role="listbox">
-              {searching && !results ? <p className="p-3 text-xs text-[#8aa0b5]">Searching the packaged store…</p> : null}
-              {results && results.hits.length === 0 ? <p className="p-3 text-xs text-[#8aa0b5]">No entity matches “{results.query}”. Search covers establishment name, address, DUNS and FEI; organization name and DUNS; product name and NDC prefix; set ID and label version ID.</p> : null}
+              {searching && !results ? <p className="p-3 text-xs text-(--text-3)">Searching the packaged store…</p> : null}
+              {results && results.hits.length === 0 ? <p className="p-3 text-xs text-(--text-3)">No entity matches “{results.query}”. Search covers establishment name, address, DUNS and FEI; organization name and DUNS; product name and NDC prefix; set ID and label version ID.</p> : null}
               {results?.hits.map((h) => {
                 const s = NODE_STYLE[h.node.label];
                 return (
                   <button key={h.node.key} type="button" role="option" aria-selected={false} data-testid="x-result" onClick={() => void open(h.node)} className="fl-row flex w-full items-center gap-2 px-3 py-2 text-left">
                     <s.icon size={16} color={s.color} aria-hidden />
-                    <span className="min-w-0 flex-1"><span className="block truncate text-xs text-[#e6eef7]" data-stored-value>{h.node.title}</span><span className="block truncate text-[10px] text-[#8aa0b5]">{s.name} · {h.node.subtitle} · matched {h.matchedOn}</span></span>
+                    <span className="min-w-0 flex-1"><span className="block truncate text-xs text-(--text-1)" data-stored-value>{h.node.title}</span><span className="block truncate text-[10px] text-(--text-3)">{s.name} · {h.node.subtitle} · matched {h.matchedOn}</span></span>
                   </button>
                 );
               })}
-              {results?.truncated ? <FixedStatement id="FS-29" className="border-t border-[#223142] p-2 text-[10px] text-[#f5b84a]" /> : null}
+              {results?.truncated ? <FixedStatement id="FS-29" className="border-t border-(--border) p-2 text-[10px] text-(--caution)" /> : null}
             </div>
           ) : null}
         </div>
@@ -170,31 +170,31 @@ export function ExplorerView({ openKey, onOpened, active }: { openKey: string | 
           <input aria-label="Find in visible graph" data-testid="x-find" value={inGraph} onChange={(e) => setInGraph(e.target.value)} placeholder="Find in graph…" className="fl-input w-full" />
           {inGraphHits.length > 0 ? (
             <div className="fl-pop absolute right-0 top-9 z-30 w-72" data-testid="x-find-results">
-              {inGraphHits.map((n) => <button key={n.key} type="button" className="fl-row block w-full truncate px-3 py-1.5 text-left text-xs" onClick={() => { selectNode(n.key); setCenter({ key: n.key, n: Date.now() }); setInGraph(""); }}>{n.title} <span className="text-[#8aa0b5]">· {NODE_STYLE[n.label].name}</span></button>)}
+              {inGraphHits.map((n) => <button key={n.key} type="button" className="fl-row block w-full truncate px-3 py-1.5 text-left text-xs" onClick={() => { selectNode(n.key); setCenter({ key: n.key, n: Date.now() }); setInGraph(""); }}>{n.title} <span className="text-(--text-3)">· {NODE_STYLE[n.label].name}</span></button>)}
             </div>
           ) : null}
         </div>
       </div>
       {error ? (
-        <div role="alert" data-testid="x-error" className="flex items-center justify-between gap-3 border-b border-[#6b2a2a] bg-[#2a1215] px-3 py-1.5 text-xs text-[#ffb4b4]">
+        <div role="alert" data-testid="x-error" className="flex items-center justify-between gap-3 border-b border-(--danger)/30 bg-(--danger-bg) px-3 py-1.5 text-xs text-(--danger-text)">
           <span>{error}</span><button type="button" className="fl-btn" onClick={() => setError(null)}><X size={12} /> Dismiss</button>
         </div>
       ) : null}
       <div className="grid min-h-0 flex-1 grid-cols-[13rem_minmax(0,1fr)_21rem] max-[1100px]:grid-cols-[minmax(0,1fr)_19rem]">
-        <aside className="overflow-y-auto border-r border-[#223142] p-3 max-[1100px]:hidden" aria-label="Filters and legend">
+        <aside className="overflow-y-auto border-r border-(--border) p-3 max-[1100px]:hidden" aria-label="Filters and legend">
           <h2 className="fl-h">Investigation presets</h2>
           <div className="mb-4 flex flex-col gap-1">{PRESETS.map((p) => <button key={p.q} type="button" className="fl-btn justify-start" onClick={() => setQuery(p.q)}>{p.label}</button>)}</div>
           <h2 className="fl-h">Entity types</h2>
-          {typesPresent.length === 0 ? <p className="mb-4 text-[11px] text-[#8aa0b5]">Types appear when a graph is open.</p> : null}
+          {typesPresent.length === 0 ? <p className="mb-4 text-[11px] text-(--text-3)">Types appear when a graph is open.</p> : null}
           <div className="mb-4 flex flex-col gap-1">
             {typesPresent.map((l) => {
               const s = NODE_STYLE[l];
               const on = !hiddenTypes.has(l);
-              return <label key={l} className="fl-check"><input type="checkbox" checked={on} onChange={() => setHiddenTypes((cur) => { const n = new Set(cur); if (on) n.add(l); else n.delete(l); return n; })} /><s.icon size={13} color={s.color} aria-hidden /><span>{s.name}</span><span className="ml-auto text-[#8aa0b5]">{nodesAll.filter((n) => n.label === l).length}</span></label>;
+              return <label key={l} className="fl-check"><input type="checkbox" checked={on} onChange={() => setHiddenTypes((cur) => { const n = new Set(cur); if (on) n.add(l); else n.delete(l); return n; })} /><s.icon size={13} color={s.color} aria-hidden /><span>{s.name}</span><span className="ml-auto text-(--text-3)">{nodesAll.filter((n) => n.label === l).length}</span></label>;
             })}
           </div>
           <h2 className="fl-h">Relationships</h2>
-          {relsPresent.length === 0 ? <p className="mb-4 text-[11px] text-[#8aa0b5]">Legend is built from the relationships in view.</p> : null}
+          {relsPresent.length === 0 ? <p className="mb-4 text-[11px] text-(--text-3)">Legend is built from the relationships in view.</p> : null}
           <div className="mb-3 flex flex-col gap-1" data-testid="x-legend">
             {relsPresent.map((t) => {
               const c = CATEGORY_STYLE[edgeCategory(t)];
@@ -204,19 +204,19 @@ export function ExplorerView({ openKey, onOpened, active }: { openKey: string | 
                   <input type="checkbox" checked={on} onChange={() => setHiddenRels((cur) => { const n = new Set(cur); if (on) n.add(t); else n.delete(t); return n; })} />
                   <svg width="26" height="8" aria-hidden><line x1="0" y1="4" x2="26" y2="4" stroke={c.color} strokeWidth="2" {...(c.dash ? { strokeDasharray: c.dash } : {})} /></svg>
                   <span className="font-mono text-[10px]">{t}</span>
-                  <span className="ml-auto text-[#8aa0b5]">{Object.values(g.edges).filter((e) => e.type === t).length}</span>
+                  <span className="ml-auto text-(--text-3)">{Object.values(g.edges).filter((e) => e.type === t).length}</span>
                 </label>
               );
             })}
           </div>
-          <p className="text-[10px] leading-snug text-[#8aa0b5]">Arrows follow the stored direction. Unchecked relationship types are also left out of the next expansion.</p>
+          <p className="text-[10px] leading-snug text-(--text-3)">Arrows follow the stored direction. Unchecked relationship types are also left out of the next expansion.</p>
         </aside>
         <section className="relative min-h-0 min-w-0" aria-label="Graph workspace">
           {nodesAll.length === 0 ? (
             <div className="flex h-full items-center justify-center p-6" data-testid="x-empty">
               <div className="max-w-md text-center">
-                <h2 className="text-lg font-semibold text-[#e6eef7]">See the factory behind the label</h2>
-                <p className="mt-2 text-sm text-[#8aa0b5]">Search for a product, labeler, establishment, DUNS, FEI, NDC or set ID. The graph opens around that entity and grows only when you expand it. Nothing is loaded in advance.</p>
+                <h2 className="text-lg font-semibold text-(--text-1)">See the factory behind the label</h2>
+                <p className="mt-2 text-sm text-(--text-3)">Search for a product, labeler, establishment, DUNS, FEI, NDC or set ID. The graph opens around that entity and grows only when you expand it. Nothing is loaded in advance.</p>
                 <div className="mt-4 flex flex-wrap justify-center gap-2">{PRESETS.map((p) => <button key={p.q} type="button" className="fl-btn" onClick={() => { setQuery(p.q); searchRef.current?.focus(); }}>{p.label}</button>)}</div>
               </div>
             </div>
@@ -231,14 +231,14 @@ export function ExplorerView({ openKey, onOpened, active }: { openKey: string | 
           )}
           {nodesAll.length > 0 ? (
             <div className="pointer-events-none absolute left-3 top-3 flex max-w-[70%] flex-col gap-1" data-testid="x-status">
-              <span className="pointer-events-auto w-fit rounded border border-[#223142] bg-[#0b1118]/90 px-2 py-1 text-[11px] text-[#b8c7d6]">{shownNodes.length} nodes · {shownEdges.length} relationships shown{hiddenCount > 0 ? ` · ${hiddenCount} hidden by type filter` : ""}{neighbourhood ? " · focus mode" : ""}</span>
-              {partial.length > 0 ? <FixedStatement id="FS-17" as="div" values={{ nodes: partial.length, relationships: partial.reduce((a, v) => a + v.total - v.loaded, 0) }} className="pointer-events-auto w-fit rounded border border-[#6b5316] bg-[#2a2415]/95 px-2 py-1 text-[11px] text-[#f5b84a]" testId="x-partial" /> : null}
-              {busy ? <span className="pointer-events-auto w-fit rounded border border-[#223142] bg-[#0b1118]/90 px-2 py-1 text-[11px] text-[#2dd4bf]" role="status">{busy}…</span> : null}
-              {pathFrom ? <span className="pointer-events-auto flex w-fit items-center gap-2 rounded border border-[#6b5316] bg-[#2a2415]/95 px-2 py-1 text-[11px] text-[#f5b84a]" data-testid="x-path-banner">Path start: {g.nodes[pathFrom]?.title ?? pathFrom}. Select another entity, then “Find path”.<button type="button" className="underline" onClick={() => setPathFrom(null)}>Cancel</button></span> : null}
+              <span className="pointer-events-auto w-fit rounded border border-(--border) bg-(--surface-0)/90 px-2 py-1 text-[11px] text-(--text-2)">{shownNodes.length} nodes · {shownEdges.length} relationships shown{hiddenCount > 0 ? ` · ${hiddenCount} hidden by type filter` : ""}{neighbourhood ? " · focus mode" : ""}</span>
+              {partial.length > 0 ? <FixedStatement id="FS-17" as="div" values={{ nodes: partial.length, relationships: partial.reduce((a, v) => a + v.total - v.loaded, 0) }} className="pointer-events-auto w-fit rounded border border-(--caution)/30 bg-(--caution-bg)/95 px-2 py-1 text-[11px] text-(--caution)" testId="x-partial" /> : null}
+              {busy ? <span className="pointer-events-auto w-fit rounded border border-(--border) bg-(--surface-0)/90 px-2 py-1 text-[11px] text-(--accent)" role="status">{busy}…</span> : null}
+              {pathFrom ? <span className="pointer-events-auto flex w-fit items-center gap-2 rounded border border-(--caution)/30 bg-(--caution-bg)/95 px-2 py-1 text-[11px] text-(--caution)" data-testid="x-path-banner">Path start: {g.nodes[pathFrom]?.title ?? pathFrom}. Select another entity, then “Find path”.<button type="button" className="underline" onClick={() => setPathFrom(null)}>Cancel</button></span> : null}
             </div>
           ) : null}
         </section>
-        <aside className="min-h-0 overflow-y-auto border-l border-[#223142]" aria-label="Inspector" data-testid="x-inspector">
+        <aside className="min-h-0 overflow-y-auto border-l border-(--border)" aria-label="Inspector" data-testid="x-inspector">
           <Inspector
             node={selNode} edge={selEdge} nodes={g.nodes} path={g.path} pathFrom={pathFrom} loaded={selNode ? g.loaded[selNode.key] : undefined}
             onExpand={(k) => void expandNode(k)} onCollapse={(k) => { commit(snap()); setG((c) => collapse(c, k)); }} onHide={(k) => { commit(snap()); setG((c) => hide(c, k)); setSel(null); }}

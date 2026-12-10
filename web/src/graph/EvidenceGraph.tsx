@@ -9,8 +9,9 @@ type NodeData = { label: string; role: NodeRole; lit: boolean; selected: boolean
 type EdgeData = { type: string; start: string; end: string; lit: boolean; selected: boolean; onSelect: () => void };
 type FlowNode = Node<NodeData, "evidence">;
 type FlowEdge = Edge<EdgeData, "evidence">;
-const ACCENT = "#0f766e";
-const MUTED = "#94a3b8";
+// Guided palette tokens (web/src/design/tokens.css); values unchanged until the DS-T4 re-theme.
+const ACCENT = "var(--guided-graph-accent)";
+const MUTED = "var(--guided-graph-muted)";
 const hidden = { opacity: 0, width: 6, height: 6, minWidth: 0, minHeight: 0 };
 function EvidenceNode({ id, data }: NodeProps<FlowNode>) {
   return (

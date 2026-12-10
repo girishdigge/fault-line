@@ -1,0 +1,92 @@
+/*
+ * Fault Line design tokens (design DS-D§2). This file and web/src/explore/visual.ts (the graph style map) are the only
+ * places in web/src where a literal colour may appear; tests/design/no-literal-colours.test.ts enforces this.
+ * Contrast of every intended token pair is computed by tests/design/contrast.test.ts.
+ *
+ * Declared unlayered on :root, so these values win over Tailwind's theme layer. --radius-sm/md/lg and --ease-out share a
+ * name with Tailwind theme variables: the radius values are equal to Tailwind's (0.25, 0.375, 0.5 rem), and no element
+ * uses Tailwind's ease-out utility.
+ */
+:root {
+  /* Surfaces: 0 background, 1 panel, 2 raised. */
+  --surface-0: #0b1118;
+  --surface-1: #111a24;
+  --surface-2: #172433;
+  --border: #2a3b4e;
+  --border-strong: #3a5169;
+  /*
+   * Boundary of interactive controls and graph strokes (DS-R1.4: >= 3:1 against surface-0). --border (1.66) and
+   * --border-strong (2.31) are fixed by DS-D§2 and stay for decorative separators and outlines. Owner ruling: .fl-input,
+   * .fl-btn, graph idle node/edge-label/MiniMap borders and the timeline axis are covered by the 3:1 clause. Alias of
+   * --text-4 (4.91:1). Added token, not in DS-D§2.
+   */
+  --border-interactive: var(--text-4);
+
+  /* Text. --text-4 is for metadata at 12 px or larger only. */
+  --text-1: #e6eef7;
+  --text-2: #b8c7d6;
+  --text-3: #8aa0b5;
+  --text-4: #6f8499;
+
+  /* Signals. --danger is for errors and failed requests only, never for a data value (DS-R1.5). */
+  --accent: #2dd4bf;
+  --accent-bg: #0e2226;
+  --caution: #f5b84a;
+  --caution-bg: #2a2415;
+  --danger: #f87171;
+  --danger-bg: #2a1215;
+  --danger-text: #ffb4b4;
+
+  /* Entity hues (DS-D§5.1). Always paired with an icon and a type label, never colour alone. */
+  --ent-establishment: #2dd4bf;
+  --ent-organization: #7cb7ff;
+  --ent-product: #c4a7ff;
+  --ent-label: #9fb3c8;
+  --ent-declaration: #f5b84a;
+  --ent-misc: #8aa0b5;
+
+  /* Spacing, radius, type scale. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 40px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-pill: 999px;
+  --type-11: 11px;
+  --type-12: 12px;
+  --type-13: 13px;
+  --type-14: 14px;
+  --type-16: 16px;
+  --type-20: 20px;
+
+  /* Elevation. DS-D§2 gives no value; this is the existing explorer popover shadow. */
+  --elevation-overlay: 0 12px 32px rgba(0, 0, 0, 0.55);
+
+  /* Motion. */
+  --motion-fast: 150ms;
+  --motion-base: 250ms;
+  --ease-out: cubic-bezier(.2,.8,.2,1);
+
+  /*
+   * Guided palette: the light theme the Guided view and the header use today, unchanged (D-17). Tailwind's
+   * background/foreground/muted/border/primary/destructive/ring colours map to these in index.css. DS-T4 re-themes
+   * the Guided view onto the tokens above.
+   */
+  --guided-background: #ffffff;
+  --guided-foreground: #0f172a;
+  --guided-muted: #f1f5f9;
+  --guided-muted-foreground: #475569;
+  --guided-border: #cbd5e1;
+  --guided-primary: #1e293b;
+  --guided-primary-foreground: #f8fafc;
+  --guided-destructive: #b91c1c;
+  --guided-ring: #2563eb;
+  --guided-graph-accent: #0f766e;
+  --guided-graph-muted: #94a3b8;
+}

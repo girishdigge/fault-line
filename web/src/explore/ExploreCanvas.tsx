@@ -4,7 +4,7 @@ import "@xyflow/react/dist/style.css";
 import { memo, useEffect, useMemo } from "react";
 import type { ExploreEdge, ExploreNode } from "../../../shared/explore";
 import { NODE_H, NODE_W, type Pos } from "./layout";
-import { CATEGORY_STYLE, edgeCategory, NODE_STYLE } from "./visual";
+import { CATEGORY_STYLE, edgeCategory, GRAPH_COLOR, NODE_STYLE } from "./visual";
 type ND = { n: ExploreNode; dim: boolean; selected: boolean; onPath: boolean; more: number | null };
 type ED = { e: ExploreEdge; dim: boolean; selected: boolean; showLabel: boolean };
 const hid = { opacity: 0, width: 4, height: 4, minWidth: 0, minHeight: 0, border: 0 };
@@ -13,17 +13,17 @@ const NodeCard = memo(function NodeCard({ data }: NodeProps<Node<ND, "ent">>) {
   const Icon = s.icon;
   // Border as longhands only (F-13): React warns when a shorthand (border) and an overlapping side (borderLeft) are both set.
   const w = data.selected ? 2 : 1;
-  const c = data.selected ? "#2dd4bf" : data.onPath ? "#f5b84a" : "#2a3b4e";
+  const c = data.selected ? GRAPH_COLOR.selected : data.onPath ? GRAPH_COLOR.path : GRAPH_COLOR.idle;
   return (
     <div
       data-testid="x-node" data-key={data.n.key} data-label={data.n.label} data-selected={data.selected} data-dim={data.dim}
       className="flex items-center gap-2 rounded-lg border px-2 text-left transition-opacity"
       style={{
-        width: NODE_W, height: NODE_H, background: "#111a24",
+        width: NODE_W, height: NODE_H, background: GRAPH_COLOR.card,
         borderTopStyle: "solid", borderRightStyle: "solid", borderBottomStyle: "solid", borderLeftStyle: "solid",
         borderTopWidth: w, borderRightWidth: w, borderBottomWidth: w, borderLeftWidth: 4,
         borderTopColor: c, borderRightColor: c, borderBottomColor: c, borderLeftColor: s.color,
-        opacity: data.dim ? 0.28 : 1, boxShadow: data.selected ? "0 0 0 3px rgba(45,212,191,.2)" : "none",
+        opacity: data.dim ? 0.28 : 1, boxShadow: data.selected ? `0 0 0 3px ${GRAPH_COLOR.selectedGlow}` : "none",
       }}
     >
       <Handle type="target" position={Position.Left} isConnectable={false} style={hid} />
@@ -31,10 +31,10 @@ const NodeCard = memo(function NodeCard({ data }: NodeProps<Node<ND, "ent">>) {
       <Icon size={18} color={s.color} aria-hidden className="shrink-0" />
       <span className="min-w-0 flex-1">
         <span className="block text-[9px] font-semibold uppercase tracking-wider" style={{ color: s.color }}>{s.name}</span>
-        <span className="block truncate text-[12px] font-medium leading-tight text-[#e6eef7]" title={data.n.title} data-stored-value>{data.n.title}</span>
-        <span className="block truncate text-[10px] leading-tight text-[#8aa0b5]" title={data.n.subtitle}>{data.n.subtitle}</span>
+        <span className="block truncate text-[12px] font-medium leading-tight text-(--text-1)" title={data.n.title} data-stored-value>{data.n.title}</span>
+        <span className="block truncate text-[10px] leading-tight text-(--text-3)" title={data.n.subtitle}>{data.n.subtitle}</span>
       </span>
-      {data.more !== null && data.more > 0 ? <span title={`${data.more} more connected elements not shown`} className="shrink-0 rounded bg-[#2a2415] px-1 text-[10px] font-semibold text-[#f5b84a]">+{data.more}</span> : null}
+      {data.more !== null && data.more > 0 ? <span title={`${data.more} more connected elements not shown`} className="shrink-0 rounded bg-(--caution-bg) px-1 text-[10px] font-semibold text-(--caution)">+{data.more}</span> : null}
     </div>
   );
 });
@@ -45,7 +45,7 @@ const Rel = memo(function Rel({ id, sourceX, sourceY, targetX, targetY, sourcePo
       <BaseEdge id={id} path={path} {...(markerEnd ? { markerEnd } : {})} {...(style ? { style } : {})} interactionWidth={16} />
       {data?.showLabel ? (
         <EdgeLabelRenderer>
-          <span data-testid="x-edge-label" data-key={data.e.key} className="nodrag nopan pointer-events-none absolute rounded border px-1 font-mono text-[10px] leading-tight" style={{ transform: `translate(-50%,-50%) translate(${lx}px,${ly}px)`, background: "#0b1118", borderColor: data.selected ? "#2dd4bf" : "#2a3b4e", color: data.selected ? "#2dd4bf" : "#b8c7d6", opacity: data.dim ? 0.3 : 1 }}>
+          <span data-testid="x-edge-label" data-key={data.e.key} className="nodrag nopan pointer-events-none absolute rounded border px-1 font-mono text-[10px] leading-tight" style={{ transform: `translate(-50%,-50%) translate(${lx}px,${ly}px)`, background: GRAPH_COLOR.canvas, borderColor: data.selected ? GRAPH_COLOR.selected : GRAPH_COLOR.idle, color: data.selected ? GRAPH_COLOR.selected : GRAPH_COLOR.edgeLabel, opacity: data.dim ? 0.3 : 1 }}>
             {data.e.type}
           </span>
         </EdgeLabelRenderer>
@@ -94,7 +94,7 @@ export function ExploreCanvas(p: CanvasProps) {
     const cat = CATEGORY_STYLE[edgeCategory(e.type)];
     const sel = p.selectedEdge === e.key, onPath = p.pathEdges.has(e.key), lit = focusSet?.ek.has(e.key) ?? false;
     const dim = focusSet ? !lit && !sel : false;
-    const color = sel ? "#2dd4bf" : onPath ? "#f5b84a" : cat.color;
+    const color = sel ? GRAPH_COLOR.selected : onPath ? GRAPH_COLOR.path : cat.color;
     return {
       id: e.key, type: "rel", source: e.source, target: e.target,
       markerEnd: { type: MarkerType.ArrowClosed, width: 18, height: 18, color },
@@ -111,9 +111,9 @@ export function ExploreCanvas(p: CanvasProps) {
         onNodeMouseEnter={(_, n) => p.onHover(n.id)} onNodeMouseLeave={() => p.onHover(null)}
       >
         <Viewport fitToken={p.fitToken} centerToken={p.centerToken} positions={p.positions} />
-        <Background variant={BackgroundVariant.Dots} gap={28} size={1} color="#1a2837" />
+        <Background variant={BackgroundVariant.Dots} gap={28} size={1} color={GRAPH_COLOR.dots} />
         <Controls showInteractive={false} position="bottom-left" />
-        <MiniMap pannable zoomable position="bottom-right" nodeColor={(n) => NODE_STYLE[(n.data as ND).n.label].color} maskColor="rgba(7,11,16,.7)" style={{ background: "#0b1118", border: "1px solid #223142" }} />
+        <MiniMap pannable zoomable position="bottom-right" nodeColor={(n) => NODE_STYLE[(n.data as ND).n.label].color} maskColor={GRAPH_COLOR.minimapMask} style={{ background: GRAPH_COLOR.canvas, border: `1px solid ${GRAPH_COLOR.idle}` }} />
       </ReactFlow>
     </div>
   );
