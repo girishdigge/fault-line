@@ -40,6 +40,7 @@ A decision is marked owner-approved only where the owner set its direction expli
 | D-22 | Explicit version scope on every result (`ALL_STORED_VERSIONS`, `CURRENT`, `NORTH_COVE_ASOF_2024_09_25`, `EXPLICIT_VERSION_PAIR`, `NOT_APPLICABLE`), recorded separately from `registrationBasis` (DECRS 2026-12-04) | Removes the ambiguous `null` snapshot (P1-03) | **Accepted** |
 | D-23 | Registrant status has three states: `CURRENT_REGISTRANT`, `NOT_IN_CURRENT_DECRS` and `UNRESOLVED`. "None" is never used. The status is derived from the `REGISTERED_BY` relationship plus `identity_basis` | Correction-pass probe: of 554 establishments, 408 are current and 146 not in DECRS. Among the 85 shared establishments: 41 / 39 / 5 / 0 (P1-02) | **Accepted** |
 | D-24 | Fixed statements are defined once (V2-D§13). The wording allowlist is exact-string only and holds 8 statements | Resolves the Temporal wording conflict (P0-01) and prevents paraphrase drift (P1-01) | **Accepted** |
+| D-25 | DS-R1.4 interactive component boundary and graph-stroke contrast. Add the semantic token `--border-interactive: var(--text-4)` (4.91:1 on surface-0) for the boundaries of interactive controls and for graph strokes. Hover boundaries may use `--text-3` (7.02:1). `--border` (1.66:1) and `--border-strong` (2.31:1) keep their DS-D§2 values for decorative separators and non-interactive outlines. Detail below, in "D-25 detail" | DS-R1.4 requires 3:1 for UI component boundaries and graph strokes against surface-0, and the DS-D§2 border tokens do not reach it. Classification follows the interaction, not the HTML element. Evidence: `tests/design/contrast.test.ts`, `tests/design/interactive-border-guard.ts`, DS-T1 verification | **Accepted** (owner), implemented in DS-T1, 2026-12-10 |
 
 ## Questions
 | ID | Question | Direction | Status |
@@ -54,3 +55,46 @@ A decision is marked owner-approved only where the owner set its direction expli
 | Q-08 | Old vNext routes | Remove a vNext route only in the same task that replaces its consumers and updates its tests (NX-T4, MC-T2, TE-T2) | **Accepted** (owner) |
 | Q-09 | axe-core | No new dependency now. Use the existing Playwright and manual checks (V2-T6.4). Any future axe-core proposal needs separate approval | **Rejected** for now |
 | Q-10 | Commits | No commits in the correction pass. During implementation, phase commits happen only after owner review and approval. Kiro never auto-commits | **Accepted** (owner) |
+
+## D-25 detail
+**Title:** DS-R1.4 — Interactive component boundary and graph-stroke contrast
+**Date:** 2026-12-10
+**Status:** Accepted and implemented (task DS-T1).
+
+### Context
+DS-R1.4 specifies a minimum contrast ratio of 3:1 for UI component boundaries and graph strokes against `surface-0`. Measured against `surface-0`:
+
+| Token | Value | Contrast |
+|---|---|---:|
+| `--border` | `#2a3b4e` | 1.66:1 |
+| `--border-strong` | `#3a5169` | 2.31:1 |
+| `--text-3` | `#8aa0b5` | 7.02:1 |
+| `--text-4` | `#6f8499` | 4.91:1 |
+
+The original border tokens do not meet the 3:1 threshold.
+
+### Decision
+Introduce and use the semantic token `--border-interactive: var(--text-4);`. It gives 4.91:1 against `surface-0`. Use it for the interactive component boundaries and graph strokes covered by DS-R1.4. Interactive hover boundaries may use `--text-3` (7.02:1). Keep the original `--border` and `--border-strong` values for decorative separators and non-interactive outlines. The decision adds a semantic alias and changes no DS-D§2 token value.
+
+### Explicitly covered usages
+- `.fl-input` boundaries.
+- `.fl-btn` boundaries and hover state.
+- React Flow controls.
+- Idle graph node borders.
+- Graph edge-label and MiniMap borders.
+- Temporal timeline axis.
+- Inspector path-step button.
+- Clickable establishment row in ConcentrationView. It is included because it has an `onClick` interaction, even though its visible boundary is a row separator.
+
+### Scope distinction
+Not every border is interactive. Non-interactive section dividers, panel separators, cards, chips and popover outlines may keep the original decorative border tokens. The Guided light-palette ProductTable styling is outside this dark-surface token decision.
+
+### Rationale
+A visible boundary that belongs to an interactive control must meet the component-boundary contrast requirement. Its classification depends on its actual interaction, not on its HTML element or its look. Separating interactive and decorative border semantics keeps the original visual design where it is decorative and meets the requirement where it applies.
+
+### Verification evidence
+- `tests/design/contrast.test.ts` computes WCAG contrast from the token values, asserts `--border-interactive` and the hover colour at 3:1 or more on `surface-0`, and checks that the covered usages resolve to them. It logs `--border` and `--border-strong` without asserting 3:1, because they are decorative.
+- `tests/design/interactive-border-guard.ts` is a source scanner used by that test file. It flags any `<button>`, `<a>`, `<input>`, `<select>`, `<textarea>` or `onClick` element in `web/src/**/*.tsx` whose border resolves to `--border`, `--border-strong` or a `--surface-*` token. Its decorative allowlist is a closed list and is currently empty.
+- DS-T1 verification: `tests/design/` 82 passed, `npm test` 634 passed, `npm run test:e2e -- --workers=4` 130 passed, and build, lint and typecheck exit 0.
+
+This decision does not prove compliance for components outside the audited scope. The guard is a scanner, not a JSX parser, and its limits are documented in its file.
