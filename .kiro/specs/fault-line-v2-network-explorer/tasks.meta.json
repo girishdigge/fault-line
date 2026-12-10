@@ -1,0 +1,29 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "NX-T1 Client graph model, history, budget accounting, selection store and request channels": [
+      {
+        "executionId": "2b830ea7-68ac-4091-a5dd-19fcf344cfb7",
+        "chatSessionId": "sess_18a2c02a-6d2e-48fe-84ce-889c187bda62",
+        "timestamp": 1796912811128
+      },
+      {
+        "executionId": "2b830ea7-68ac-4091-a5dd-19fcf344cfb7",
+        "chatSessionId": "sess_18a2c02a-6d2e-48fe-84ce-889c187bda62",
+        "timestamp": 1796913239985
+      }
+    ],
+    "NX-T2 Search v2: identifier detection, batched previews, truthful truncation, stored-key presets": [
+      {
+        "executionId": "f2548031-2311-4d80-9274-7774b2e7b94b",
+        "chatSessionId": "sess_fa3533e7-f0ec-4fbe-b984-768e7395feea",
+        "timestamp": 1796913292806
+      },
+      {
+        "executionId": "f2548031-2311-4d80-9274-7774b2e7b94b",
+        "chatSessionId": "sess_fa3533e7-f0ec-4fbe-b984-768e7395feea",
+        "timestamp": 1796913861752
+      }
+    ]
+  }
+}

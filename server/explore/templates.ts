@@ -1,15 +1,30 @@
 // Fixed read-only Cypher for the explorer. Values are only ever bound as parameters. Relationship types in paths are fixed in the text.
 const PATH_TYPES = "AT|DECLARES|FOR|LABELED_BY|HAS_VERSION|NEXT_VERSION|REGISTERED_BY|LISTS|AFFECTED";
+const nxPreview = (label: string): string =>
+  `MATCH (n:${label}) WHERE id(n) IN $ids MATCH (n)-[r]-(m) RETURN id(n) AS id, type(r) AS t, id(startNode(r))=id(n) AS out, labels(m)[0] AS l, count(*) AS c ORDER BY id, c DESC, t, out, l LIMIT 48`;
 export const EXPLORE_TEMPLATES = {
   ex_node: "MATCH (n) WHERE id(n)=$id RETURN n LIMIT 1",
-  ex_search_establishment:
-    "MATCH (n:Establishment) WHERE n.duns_s=$q OR n.fei=$q OR toLower(coalesce(n.decrs_name,'')) CONTAINS $ql OR toLower(coalesce(n.declared_name,'')) CONTAINS $ql OR toLower(coalesce(n.address,'')) CONTAINS $ql RETURN n, CASE WHEN n.duns_s=$q THEN 'DUNS' WHEN n.fei=$q THEN 'FEI' WHEN toLower(coalesce(n.decrs_name,'')) CONTAINS $ql OR toLower(coalesce(n.declared_name,'')) CONTAINS $ql THEN 'name' ELSE 'address' END AS matched ORDER BY id(n) LIMIT $lim",
-  ex_search_organization:
-    "MATCH (n:Organization) WHERE n.duns_s=$q OR toLower(coalesce(n.name,'')) CONTAINS $ql RETURN n, CASE WHEN n.duns_s=$q THEN 'DUNS' ELSE 'name' END AS matched ORDER BY id(n) LIMIT $lim",
-  ex_search_product:
-    "MATCH (n:Product) WHERE n.ndc_s=$q OR n.ndc_s STARTS WITH $q OR toLower(coalesce(n.name,'')) CONTAINS $ql RETURN n, CASE WHEN n.ndc_s STARTS WITH $q THEN 'NDC' ELSE 'name' END AS matched ORDER BY id(n) LIMIT $lim",
-  ex_search_document: "MATCH (n:SPLDocument) WHERE n.setid_s=$q OR ($q <> '' AND size($q) >= 8 AND n.setid_s STARTS WITH $q) RETURN n, 'set ID' AS matched ORDER BY id(n) LIMIT $lim",
-  ex_search_labelversion: "MATCH (n:LabelVersion) WHERE n.lvid_s=$q RETURN n, 'label version ID' AS matched ORDER BY id(n) LIMIT $lim",
+  // NX-R1 / NX-D§4 search templates. Every parameter is bound; '' means "this match form is not in use".
+  nx_search_establishment:
+    "MATCH (n:Establishment) WHERE ($duns <> '' AND n.duns_s=$duns) OR ($fei <> '' AND n.fei=$fei) OR ($ql <> '' AND (toLower(coalesce(n.decrs_name,'')) CONTAINS $ql OR toLower(coalesce(n.declared_name,'')) CONTAINS $ql OR toLower(coalesce(n.address,'')) CONTAINS $ql)) RETURN n, CASE WHEN $duns <> '' AND n.duns_s=$duns THEN 'DUNS' WHEN $fei <> '' AND n.fei=$fei THEN 'FEI' WHEN toLower(coalesce(n.decrs_name,'')) CONTAINS $ql OR toLower(coalesce(n.declared_name,'')) CONTAINS $ql THEN 'name' ELSE 'address' END AS matched ORDER BY id(n) LIMIT $lim",
+  nx_search_organization:
+    "MATCH (n:Organization) WHERE ($duns <> '' AND n.duns_s=$duns) OR ($ql <> '' AND toLower(coalesce(n.name,'')) CONTAINS $ql) RETURN n, CASE WHEN $duns <> '' AND n.duns_s=$duns THEN 'DUNS' ELSE 'name' END AS matched ORDER BY id(n) LIMIT $lim",
+  nx_search_product:
+    "MATCH (n:Product) WHERE ($ndc <> '' AND n.ndc_s=$ndc) OR ($ql <> '' AND (n.ndc_s STARTS WITH $ql OR toLower(coalesce(n.name,'')) CONTAINS $ql)) RETURN n, CASE WHEN $ndc <> '' AND n.ndc_s=$ndc THEN 'NDC' WHEN $ql <> '' AND n.ndc_s STARTS WITH $ql THEN 'NDC prefix' ELSE 'name' END AS matched ORDER BY id(n) LIMIT $lim",
+  nx_search_package: "MATCH (n:Package) WHERE n.ndc_s=$ndc RETURN n, 'package NDC' AS matched ORDER BY id(n) LIMIT $lim",
+  nx_search_document:
+    "MATCH (n:SPLDocument) WHERE ($setid <> '' AND n.setid_s=$setid) OR ($prefix <> '' AND n.setid_s STARTS WITH $prefix) RETURN n, 'set ID' AS matched ORDER BY id(n) LIMIT $lim",
+  nx_search_labelversion: "MATCH (n:LabelVersion) WHERE n.lvid_s=$lvid RETURN n, 'label-version ID' AS matched ORDER BY id(n) LIMIT $lim",
+  nx_search_event:
+    "MATCH (n:Event) WHERE toLower(coalesce(n.name,'')) CONTAINS $ql OR toLower(coalesce(n.eid_s,'')) CONTAINS $ql RETURN n, CASE WHEN toLower(coalesce(n.eid_s,'')) CONTAINS $ql THEN 'event ID' ELSE 'name' END AS matched ORDER BY id(n) LIMIT $lim",
+  // One batched preview per label over the returned hit ids (at most 8): every (type, direction, neighbour) bucket, at most 6 per hit (NX-D§4).
+  nx_preview_establishment: nxPreview("Establishment"),
+  nx_preview_organization: nxPreview("Organization"),
+  nx_preview_product: nxPreview("Product"),
+  nx_preview_package: nxPreview("Package"),
+  nx_preview_document: nxPreview("SPLDocument"),
+  nx_preview_labelversion: nxPreview("LabelVersion"),
+  nx_preview_event: nxPreview("Event"),
   ex_degree: "MATCH (n) WHERE id(n)=$id MATCH (n)-[r]-() RETURN type(r) AS t, (id(startNode(r))=id(n)) AS out, count(*) AS c ORDER BY t, out",
   ex_expand:
     "MATCH (n) WHERE id(n)=$id MATCH (n)-[r]-(m) WHERE (size($rels)=0 OR type(r) IN $rels) AND ($dir='any' OR ($dir='out' AND id(startNode(r))=id(n)) OR ($dir='in' AND id(endNode(r))=id(n))) RETURN r, m ORDER BY type(r), CASE WHEN m.operation='manufacture' THEN 0 ELSE 1 END, id(m), id(r) SKIP $skip LIMIT $lim",

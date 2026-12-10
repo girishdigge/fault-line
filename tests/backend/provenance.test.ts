@@ -109,7 +109,7 @@ describe("vNext explore routes on the real store: scope, basis and full provenan
     await openStore({ templates: { ...TEMPLATES, ...EXPLORE_TEMPLATES } });
   });
   const cases: { name: string; path: string; route: string; scope: VersionScope; basis: "DECRS_2026_12_04" | "NOT_INCLUDED"; template: string | string[]; params: Record<string, unknown>; counts: boolean }[] = [
-    { name: "search", path: "/search?q=059140764", route: "/api/explore/search", scope: "ALL_STORED_VERSIONS", basis: "NOT_INCLUDED", template: ["ex_search_establishment", "ex_search_organization", "ex_search_product", "ex_search_document", "ex_search_labelversion"], params: { q: "059140764" }, counts: false },
+    { name: "search", path: "/search?q=059140764", route: "/api/explore/search", scope: "ALL_STORED_VERSIONS", basis: "DECRS_2026_12_04", template: ["nx_search_establishment", "nx_preview_establishment", "nx_search_organization"], params: { q: "059140764", types: [] }, counts: true },
     { name: "expand-registered-by", path: "/expand?id=n898&rels=REGISTERED_BY&dir=out", route: "/api/explore/expand", scope: "ALL_STORED_VERSIONS", basis: "DECRS_2026_12_04", template: ["ex_node", "ex_expand", "ex_expand_count", "ex_degree"], params: { id: "n898", rels: ["REGISTERED_BY"], dir: "out", offset: 0, limit: 25 }, counts: true },
     { name: "expand", path: "/expand?id=n898&rels=AT&limit=5", route: "/api/explore/expand", scope: "ALL_STORED_VERSIONS", basis: "DECRS_2026_12_04", template: ["ex_node", "ex_expand", "ex_expand_count", "ex_degree"], params: { id: "n898", rels: ["AT"], dir: "any", offset: 0, limit: 5 }, counts: true },
     { name: "expand-product", path: "/expand?id=n7431", route: "/api/explore/expand", scope: "ALL_STORED_VERSIONS", basis: "NOT_INCLUDED", template: ["ex_node", "ex_expand", "ex_expand_count", "ex_degree"], params: { id: "n7431", rels: [], dir: "any", offset: 0, limit: 25 }, counts: true },
@@ -136,10 +136,10 @@ describe("vNext explore routes on the real store: scope, basis and full provenan
       samples[c.name] = { request: `GET /api/explore${c.path}`, status: 200, body };
     });
   }
-  it("search for North Cove's DUNS returns nodes only (no previews), so the basis is NOT_INCLUDED", async () => {
-    const b = await get<{ hits: { node: { key: string } }[]; provenance: Provenance }>("/search?q=059140764");
-    expect(b.hits.map((h) => h.node.key)).toEqual(["n898"]);
-    expect(Object.keys(b.hits[0] ?? {}).sort()).toEqual(["matchedOn", "node"]);
+  it("search for North Cove's DUNS returns a REGISTERED_BY preview row, so the basis is DECRS_2026_12_04", async () => {
+    const b = await get<{ groups: { hits: { node: { key: string }; preview: { rows: { type: string }[] } }[] }[]; provenance: Provenance }>("/search?q=059140764");
+    expect(b.groups.flatMap((g) => g.hits.map((h) => h.node.key))).toEqual(["n898"]);
+    expect(b.groups[0]?.hits[0]?.preview.rows.map((r) => r.type)).toContain("REGISTERED_BY");
   });
   it("expand?id=n898&rels=AT&limit=5 returns only AT edges, and the DECRS basis comes from the degree summary", async () => {
     const b = await get<ExpandResponse>("/expand?id=n898&rels=AT&limit=5");

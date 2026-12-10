@@ -32,8 +32,43 @@ export interface DegreeEntry { type: RelationshipType; direction: "out" | "in"; 
 export interface QueryMeta { template: string; ms: number; store: "data/faultline.rl (read-only)" }
 /** GET /api/explore/node/:id: the stored node, plus provenance. */
 export type NodeResponse = ExploreNode & { provenance: Provenance };
-export interface SearchHit { node: ExploreNode; matchedOn: string }
-export interface SearchResponse { query: string; hits: SearchHit[]; truncated: boolean; limitPerType: number; meta: QueryMeta; provenance: Provenance }
+/** Labels the global search covers (NX-R1.1). Declarations, ingredients and shortages are not searchable. */
+export const SEARCHABLE_LABELS = ["Establishment", "Organization", "Product", "Package", "SPLDocument", "LabelVersion", "Event"] as const;
+export type SearchableLabel = (typeof SEARCHABLE_LABELS)[number];
+/** One bucket of a hit's stored relationships, counted over all stored label versions (NX-R1.3). */
+export interface RelationshipPreview {
+  type: RelationshipType;
+  direction: "in" | "out";
+  neighbour: EntityLabel;
+  count: number;
+  /** RELATIONSHIP_MEANING[type]. For REGISTERED_BY this is FS-05. */
+  meaning: string;
+  scope: "ALL_STORED_VERSIONS";
+  /** ["FS-05", "FS-25"] when type = REGISTERED_BY, otherwise []. */
+  statementIds: string[];
+}
+export type PreviewState =
+  | {
+    status: "ok";
+    scope: "ALL_STORED_VERSIONS";
+    total: number;
+    /** Every (type, direction, neighbour) bucket of the hit: at most 6 under the stored schema. No top-N cut. */
+    rows: RelationshipPreview[];
+    includesRegistration: boolean;
+  }
+  /** No rows, no counts, no registration statements. Never implies registration data was retrieved. */
+  | { status: "unavailable"; statementId: "FS-30" };
+export type SearchMatchedOn = "DUNS" | "FEI" | "NDC" | "NDC prefix" | "package NDC" | "set ID" | "label-version ID" | "event ID" | "name" | "address";
+export type DetectedIdentifier = "DUNS" | "FEI" | "NDC" | "PACKAGE_NDC" | "SET_ID" | "LVID" | "TEXT";
+export interface SearchHit { node: ExploreNode; matchedOn: SearchMatchedOn; preview: PreviewState }
+export interface SearchGroup {
+  label: SearchableLabel;
+  /** At most 8. */
+  hits: SearchHit[];
+  /** True when the sentinel row was present. Never a number (FS-29). */
+  moreAvailable: boolean;
+}
+export interface SearchResponse { query: string; detected: DetectedIdentifier; groups: SearchGroup[]; provenance: Provenance }
 export interface ExpandResponse {
   center: ExploreNode;
   nodes: ExploreNode[];

@@ -20,10 +20,10 @@ describe("explorer API (real store)", () => {
   it("finds North Cove by DUNS, name and address, and Fenwal by name", async () => {
     const byName = await get<SearchResponse>("/search?q=fenwal");
     expect(byName.status).toBe(200);
-    expect(byName.body.hits.some((h) => h.node.label === "Organization" && /fenwal/i.test(h.node.title))).toBe(true);
+    expect(byName.body.groups.flatMap((g) => g.hits).some((h) => h.node.label === "Organization" && /fenwal/i.test(h.node.title))).toBe(true);
     const byDuns = await get<SearchResponse>("/search?q=830016429");
-    expect(byDuns.body.hits[0]?.node.label).toBe("Establishment");
-    expect(byDuns.body.hits[0]?.matchedOn).toBe("DUNS");
+    expect(byDuns.body.groups[0]?.hits[0]?.node.label).toBe("Establishment");
+    expect(byDuns.body.groups[0]?.hits[0]?.matchedOn).toBe("DUNS");
   });
   it("rejects short queries and unknown parameters", async () => {
     expect((await get("/search?q=a")).status).toBe(400);
@@ -57,7 +57,7 @@ describe("explorer API (real store)", () => {
   });
   it("finds an evidence path with stored directions, and reports no path honestly", async () => {
     const hits = await get<SearchResponse>("/search?q=830016429");
-    const site = hits.body.hits[0]!.node.key;
+    const site = hits.body.groups[0]!.hits[0]!.node.key;
     const expanded = await get<ExpandResponse>(`/expand?id=${site}&rels=AT&limit=1`);
     const decl = expanded.body.nodes[0]!;
     const p = await get<PathResponse>(`/path?from=${decl.key}&to=${site}`);

@@ -5,7 +5,7 @@
 - **Conventions and Definition of Done:** see the parent `tasks.md` §Conventions. Paths are relative to the repository root.
 - **Task format:** Objective, Depends on, Scope / files, Acceptance, Tests, Completion evidence, `_Requirements_` and `_Design_`.
 
-- [ ] NX-T1 Client graph model, history, budget accounting, selection store and request channels
+- [x] NX-T1 Client graph model, history, budget accounting, selection store and request channels
   - **Objective:** Replace `web/src/explore/graph-state.ts` with the NX-D§6 model and the NX-D§7 request channels.
   - **Depends on:** V2-T0.5.
   - **Scope / files:**
@@ -25,7 +25,7 @@
   - _Requirements: NX-R4.2, NX-R4.4–4.6, NX-R8.1, NX-R8.3, V2-R5.4_
   - _Design: NX-D§6.1, NX-D§6.2, NX-D§7_
 
-- [ ] NX-T2 Search v2: identifier detection, batched previews, truthful truncation, stored-key presets
+- [x] NX-T2 Search v2: identifier detection, batched previews, truthful truncation, stored-key presets
   - **Objective:** Implement NX-R1 on the server and in the search box.
   - **Depends on:** V2-T0.5.
   - **Scope / files:**
@@ -66,7 +66,7 @@
   - _Requirements: NX-R1.1–1.7, NX-R2.1, NX-R14.1, V2-R2.2, V2-R3.4, V2-R5.1_
   - _Design: NX-D§2, NX-D§3, NX-D§4_
 
-- [ ] NX-T3 Neighbourhood summary, facets, first-ring allocation and group pages (server)
+- [~] NX-T3 Neighbourhood summary, facets, first-ring allocation and group pages (server)
   - **Objective:** Implement the server side of NX-R3, plus the pure `allocateFirstRing()`.
   - **Depends on:** NX-T2.
   - **Scope / files:**

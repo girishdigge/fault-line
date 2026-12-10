@@ -1,12 +1,13 @@
 // Explorer queries (bounded, fixed templates). No raw Cypher, no free-form relationship types, hard result caps.
 // Every response carries the shared Provenance DTO (V2-D§6); the registration basis comes from registrationBasisFor() only.
 import { z } from "zod";
-import { PATH_RELATIONSHIP_TYPES, RELATIONSHIP_TYPES, type ConcentrationResponse, type DegreeEntry, type ExpandResponse, type ExploreEdge, type ExploreIssue, type ExploreNode, type NodeResponse, type PathResponse, type QueryMeta, type RelationshipType, type SearchHit, type SearchResponse, type SiteDetailResponse, type TemporalDocumentsResponse, type TemporalResponse, type TemporalVersion } from "../../shared/explore.js";
+import { PATH_RELATIONSHIP_TYPES, RELATIONSHIP_TYPES, SEARCHABLE_LABELS, type ConcentrationResponse, type DegreeEntry, type ExpandResponse, type ExploreEdge, type ExploreIssue, type ExploreNode, type NodeResponse, type PathResponse, type QueryMeta, type RelationshipType, type SearchResponse, type SiteDetailResponse, type TemporalDocumentsResponse, type TemporalResponse, type TemporalVersion } from "../../shared/explore.js";
 import type { Params, Row } from "../relate/store.js";
 import { runTemplate, storeInfo } from "../relate/store.js";
 import type { ExploreTemplateId } from "./templates.js";
 import { QueryRecorder, returnedRegistrationContent } from "./provenance.js";
 import { nodeKey, toEdge, toNode } from "./serialize.js";
+import { detectIdentifier, planSearch, searchEntities } from "./search.js";
 import { EXPLORE_NOTES, fillStatement } from "../../shared/explore/statements.js";
 import { SEMANTICS_NOTES } from "../../shared/semantics.js";
 export type Exec = (id: string, params: Params, signal: AbortSignal) => Promise<Row[]>;
@@ -22,7 +23,11 @@ const int = (min: number, max: number, dflt: number) =>
   z.string().regex(/^\d{1,9}$/, "must be a non-negative integer").transform(Number).pipe(z.number().int().min(min).max(max)).default(dflt);
 /** Comma-separated relationship types; validated against the enum, then de-duplicated and sorted (a filter set, so order is irrelevant). */
 const RelList = z.string().transform((s) => (s === "" ? [] : s.split(","))).pipe(z.array(z.enum(RELATIONSHIP_TYPES)).max(RELATIONSHIP_TYPES.length)).transform((a) => [...new Set(a)].sort());
-export const SearchQuery = z.strictObject({ q: z.string().trim().min(2).max(80) });
+/** 2-80 printable characters (no control characters). */
+const printable = (s: string): boolean => [...s].every((ch) => { const c = ch.codePointAt(0) ?? 0; return c >= 0x20 && c !== 0x7f && !(c >= 0x80 && c < 0xa0); });
+/** Comma-separated searchable labels; validated against the enum, then de-duplicated and kept in catalogue order. */
+const TypeList = z.string().transform((s) => (s === "" ? [] : s.split(","))).pipe(z.array(z.enum(SEARCHABLE_LABELS)).max(SEARCHABLE_LABELS.length)).transform((a) => SEARCHABLE_LABELS.filter((l) => a.includes(l)));
+export const SearchQuery = z.strictObject({ q: z.string().trim().min(2).max(80).refine(printable, "must be printable characters"), types: TypeList.default([]) });
 export const ExpandQuery = z.strictObject({ id: NodeId, rels: RelList.default([]), dir: z.enum(["any", "out", "in"]).default("any"), offset: int(0, 100000, 0), limit: int(1, LIMITS.expandMax, LIMITS.expandDefault) });
 export const PathQuery = z.strictObject({ from: NodeId, to: NodeId });
 export const ConcQuery = z.strictObject({ offset: int(0, 10000, 0), limit: int(1, LIMITS.concentrationMax, 20) });
@@ -49,6 +54,7 @@ const CONC_GRAINS = {
   productNdcs: "distinct product NDCs linked to those declarations (not product-version rows)",
 } as const;
 const GRAINS = {
+  search: { "groups[].hits[].preview.rows[].count": "stored relationships of this type and stored direction at the hit, to neighbours of this label, across all stored label versions" },
   expand: {
     "degree[].count": "stored relationships of this type and stored direction at the centre node, across all stored label versions",
     totalMatching: "stored relationships at the centre node that match the type and direction filters",
@@ -95,20 +101,12 @@ export function createExploreService(exec: Exec = runTemplate, storeSha256: () =
       return { ...n, provenance: ctx.rec.provenance({ route: ROUTES.node, params: { ...a }, storeSha256: storeSha256(), versionScope: "NOT_APPLICABLE", content: returnedRegistrationContent({}), grains: {} }) };
     },
     async search(a: z.infer<typeof SearchQuery>, signal: AbortSignal): Promise<SearchResponse> {
+      if (planSearch(detectIdentifier(a.q), a.types.length > 0 ? a.types : SEARCHABLE_LABELS).length === 0) throw new ExploreError(400, "INVALID_REQUEST", "the selected types do not apply to this identifier", [{ path: "types", message: "no selected type can match this identifier format" }]);
       const ctx = ctxOf(signal);
-      const t0 = performance.now();
-      const lim = LIMITS.searchPerType;
-      const p: Params = { q: a.q, ql: a.q.toLowerCase(), lim: lim + 1 };
-      const hits: SearchHit[] = [];
-      let truncated = false;
-      for (const id of ["ex_search_establishment", "ex_search_organization", "ex_search_product", "ex_search_document", "ex_search_labelversion"] as const) {
-        const { rows } = await run(ctx, id, p);
-        if (rows.length > lim) truncated = true;
-        for (const r of rows.slice(0, lim)) hits.push({ node: toNode(r["n"]), matchedOn: String(r["matched"]) });
-      }
-      // vNext hits carry nodes only: no relationship previews, summaries or registrant fields.
-      const provenance = ctx.rec.provenance({ route: ROUTES.search, params: { ...a }, storeSha256: storeSha256(), versionScope: "ALL_STORED_VERSIONS", content: returnedRegistrationContent({}), grains: {} });
-      return { query: a.q, hits, truncated, limitPerType: lim, meta: { template: "ex_search_*", ms: Math.round(performance.now() - t0), store }, provenance };
+      const out = await searchEntities(a.q, a.types, async (id, params) => (await run(ctx, id, params)).rows, signal);
+      // The registration basis comes only from preview rows that were returned: a failed preview contributes nothing, and its template is not recorded.
+      const provenance = ctx.rec.provenance({ route: ROUTES.search, params: { ...a }, storeSha256: storeSha256(), versionScope: "ALL_STORED_VERSIONS", content: returnedRegistrationContent({ degree: out.returnedPreviewRows }), grains: GRAINS.search });
+      return { query: a.q, detected: out.detected, groups: out.groups, provenance };
     },
     async expand(a: z.infer<typeof ExpandQuery>, signal: AbortSignal): Promise<ExpandResponse> {
       const ctx = ctxOf(signal);

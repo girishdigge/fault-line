@@ -1,5 +1,5 @@
 // Deterministic layouts. The same graph and focus always give the same positions; selection never triggers a layout.
-import type { ExploreEdge, ExploreNode } from "../../../shared/explore";
+import type { ExploreEdge, ExploreNode } from "../../../shared/explore.js";
 export type LayoutMode = "radial" | "lr" | "tb" | "force";
 export interface Pos { x: number; y: number }
 export const NODE_W = 208;

@@ -56,7 +56,7 @@ const Rel = memo(function Rel({ id, sourceX, sourceY, targetX, targetY, sourcePo
 const nodeTypes = { ent: NodeCard };
 const edgeTypes = { rel: Rel };
 export interface CanvasProps {
-  nodes: ExploreNode[]; edges: ExploreEdge[]; positions: Map<string, Pos>;
+  nodes: ExploreNode[]; edges: ExploreEdge[]; positions: ReadonlyMap<string, Pos>;
   selectedNode: string | null; selectedEdge: string | null; hovered: string | null;
   pathNodes: Set<string>; pathEdges: Set<string>; more: Map<string, number>;
   fitToken: number; centerToken: { key: string; n: number } | null;

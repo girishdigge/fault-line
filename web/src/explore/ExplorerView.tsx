@@ -1,27 +1,31 @@
 // Network Explorer: search, progressive expansion, filters, layouts, path tracing, history. All data via /api/explore.
 import { ReactFlowProvider } from "@xyflow/react";
-import { ArrowLeft, Crosshair, Expand, Maximize2, Minimize2, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, RotateCcw, Search, X } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ENTITY_LABELS, RELATIONSHIP_TYPES, type EntityLabel, type ExploreEdge, type ExploreNode, type RelationshipType, type SearchResponse } from "../../../shared/explore";
+import { ArrowLeft, ArrowRight, Crosshair, Expand, Maximize2, Minimize2, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, RotateCcw, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { ENTITY_LABELS, RELATIONSHIP_TYPES, type EntityLabel, type ExploreEdge, type ExploreNode, type RelationshipType } from "../../../shared/explore";
 import { Drawer, DrawerContent, IconButton } from "../design";
 import { INSPECTOR_MAX, INSPECTOR_MIN, LEFT_WIDTH, RAIL_WIDTH, useLayout } from "../app/layout";
-import * as api from "./api";
 import { ExploreCanvas } from "./ExploreCanvas";
+import { SearchBox } from "./panels/SearchBox";
 import { FixedStatement } from "./FixedStatement";
-import { collapse, emptyGraph, hide, mergeExpansion, mergePath, moreFor, openEntity, relayout, type GraphState } from "./graph-state";
 import { Inspector } from "./Inspector";
 import type { LayoutMode } from "./layout";
+import { createClient, type Outcome } from "./data/client";
+import { groupDrawn, isRefusal, refusalMessage } from "./state/budget";
+import { canRedo, canUndo, createHistory, push, redo, undo, type History } from "./state/history";
+import { addExpansion, collapse, emptyModel, EXPAND_SIG, expansionOffset, groupKey, hide, moreFor, open as openModel, relayout, setPath, type ActionResult, type GraphModel } from "./state/model";
+import { createSelectionStore } from "./state/selection";
 import { CATEGORY_STYLE, edgeCategory, NODE_STYLE } from "./visual";
 const LAYOUTS: { id: LayoutMode; label: string }[] = [{ id: "radial", label: "Radial" }, { id: "lr", label: "Left to right" }, { id: "tb", label: "Top to bottom" }, { id: "force", label: "Force" }];
-interface Snapshot { g: GraphState; sel: Sel; pathFrom: string | null }
-type Sel = { kind: "node" | "edge"; key: string } | null;
-const PRESETS = [{ label: "North Cove establishment", q: "north cove" }, { label: "Fenwal, Inc.", q: "fenwal" }, { label: "Heparin products", q: "heparin" }];
+/** Presets resolve to stored keys (NX-R1.7); none sends free text. n898 is the establishment with DUNS 059140764 (F-01). */
+const PRESETS = [{ label: "North Cove establishment", key: "n898" }, { label: "Fenwal, Inc.", key: "n47" }, { label: "Docetaxel product", key: "n7431" }];
 const msg = (e: unknown) => (e instanceof Error ? e.message : "request failed");
 export function ExplorerView({ openKey, onOpened, active }: { openKey: string | null; onOpened: () => void; active: boolean }) {
-  const [g, setG] = useState<GraphState>(() => emptyGraph());
-  const [sel, setSel] = useState<Sel>(null);
-  const [hover, setHover] = useState<string | null>(null);
-  const [history, setHistory] = useState<Snapshot[]>([]);
+  const [hist, setHist] = useState<History<GraphModel>>(() => createHistory(emptyModel()));
+  const histRef = useRef(hist);
+  const [selStore] = useState(createSelectionStore);
+  const { selected: sel, hovered: hover } = useSyncExternalStore(selStore.subscribe, selStore.getSnapshot);
+  const [client] = useState(() => createClient());
   const [hiddenTypes, setHiddenTypes] = useState<Set<EntityLabel>>(new Set());
   const [hiddenRels, setHiddenRels] = useState<Set<RelationshipType>>(new Set());
   const [pathFrom, setPathFrom] = useState<string | null>(null);
@@ -29,78 +33,71 @@ export function ExplorerView({ openKey, onOpened, active }: { openKey: string | 
   const [error, setError] = useState<string | null>(null);
   const [fitToken, setFitToken] = useState(0);
   const [center, setCenter] = useState<{ key: string; n: number } | null>(null);
-  const [query, setQuery] = useState("");
-  const [results, setResults] = useState<SearchResponse | null>(null);
-  const [searching, setSearching] = useState(false);
   const [inGraph, setInGraph] = useState("");
   const [focusMode, setFocusMode] = useState(false);
   const layout = useLayout();
   const [drawer, setDrawer] = useState<"left" | "inspector" | null>(null);
-  const inflight = useRef<AbortController | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
-  const commit = useCallback((prev: Snapshot) => setHistory((h) => [...h.slice(-29), prev]), []);
-  const snap = (): Snapshot => ({ g, sel, pathFrom });
-  const begin = (): AbortSignal => { inflight.current?.abort(); inflight.current = new AbortController(); return inflight.current.signal; };
+  const g = hist.present.model;
+  const setSel = selStore.select;
+  const setHover = selStore.hover;
+  /** Applies a pure action to the latest model. A Refusal leaves the model and history untouched and is reported. */
+  const commit = useCallback((label: string, action: (m: GraphModel) => ActionResult): boolean => {
+    const r = action(histRef.current.present.model);
+    if (isRefusal(r)) { setError(refusalMessage(r)); return false; }
+    const next = push(histRef.current, label, r);
+    histRef.current = next;
+    setHist(next);
+    return true;
+  }, []);
   const allowedRels = useMemo(() => (hiddenRels.size === 0 ? [] : RELATIONSHIP_TYPES.filter((t) => !hiddenRels.has(t))), [hiddenRels]);
-  const run = async (label: string, fn: (s: AbortSignal) => Promise<void>) => {
-    const s = begin();
+  /** Runs a channel request. A superseded request resolves as stale and changes nothing, not even the busy label. */
+  const run = async <T,>(label: string, req: Promise<Outcome<T>>, apply: (v: T) => void): Promise<void> => {
     setBusy(label); setError(null);
-    try { await fn(s); } catch (e) { if (!s.aborted) setError(msg(e)); } finally { if (!s.aborted) setBusy(null); }
+    try {
+      const o = await req;
+      if (!o.ok) return;
+      apply(o.value);
+    } catch (e) { setError(msg(e)); }
+    setBusy(null);
   };
-  // Debounced, cancellable search.
-  useEffect(() => {
-    if (query.trim().length < 2) { setResults(null); return; }
-    const ctl = new AbortController();
-    setSearching(true);
-    const t = setTimeout(() => {
-      api.search(query.trim(), ctl.signal).then((r) => { setResults(r); setSearching(false); }).catch((e) => { if (!ctl.signal.aborted) { setError(msg(e)); setSearching(false); } });
-    }, 250);
-    return () => { clearTimeout(t); ctl.abort(); };
-  }, [query]);
   const open = useCallback(async (node: ExploreNode) => {
-    commit({ g, sel, pathFrom });
-    setQuery(""); setResults(null); setPathFrom(null);
-    await run("Opening network", async (s) => {
-      const first = await api.expand(node.key, { rels: allowedRels }, s);
-      const base = mergeExpansion(openEntity(first.center, g.layout), first);
-      setG(relayout(base, g.layout, first.center.key));
+    setPathFrom(null);
+    await run("Opening network", client.expand(node.key, { rels: allowedRels }), (first) => {
+      const lay = histRef.current.present.model.layout;
+      const ok = commit(`Open ${first.center.title}`, () => {
+        const r = addExpansion(openModel(first.center, first.provenance, lay, "search"), first);
+        return isRefusal(r) ? r : relayout(r, lay, first.center.key);
+      });
+      if (!ok) return;
       setSel({ kind: "node", key: node.key });
       setFitToken((n) => n + 1);
     });
-  }, [g, sel, pathFrom, allowedRels, commit]);
+  }, [allowedRels, commit, client]);
+  /** Opens a stored entity by its key: presets, deep links and hand-offs. Never sends free text. */
+  const openStored = useCallback(async (key: string) => {
+    setBusy("Opening network");
+    try { const o = await client.open(key); if (o.ok) await open(o.value); else setBusy(null); } catch (e) { setError(msg(e)); setBusy(null); }
+  }, [client, open]);
   useEffect(() => {
     if (!openKey) return;
     onOpened();
-    void run("Opening network", async (s) => {
-      const root = await api.getNode(openKey, s);
-      await open(root);
-    });
+    void openStored(openKey);
   }, [openKey]);
   const expandNode = async (key: string) => {
-    commit(snap());
-    await run("Expanding", async (s) => {
-      const have = g.loaded[key]?.loaded ?? 0;
-      const r = await api.expand(key, { rels: allowedRels, offset: have }, s);
-      setG((cur) => mergeExpansion(cur, r));
-    });
+    const offset = expansionOffset(histRef.current.present.model, key);
+    await run("Expanding", client.expand(key, { rels: allowedRels, offset }), (r) => { commit("Expand", (m) => addExpansion(m, r)); });
   };
   const findPath = async (to: string) => {
     if (!pathFrom) return;
-    commit(snap());
-    await run("Searching for evidence path", async (s) => {
-      const r = await api.findPath(pathFrom, to, s);
-      setG((cur) => mergePath(cur, r));
-      if (r.found) { setSel({ kind: "node", key: to }); setFitToken((n) => n + 1); }
+    await run("Searching for evidence path", client.findPath(pathFrom, to), (r) => {
+      if (commit("Find path", (m) => setPath(m, r)) && r.found) { setSel({ kind: "node", key: to }); setFitToken((n) => n + 1); }
     });
   };
-  const back = () => {
-    const prev = history[history.length - 1];
-    if (!prev) return;
-    setHistory((h) => h.slice(0, -1));
-    setG(prev.g); setSel(prev.sel); setPathFrom(prev.pathFrom); setFitToken((n) => n + 1);
-  };
-  const reset = () => { commit(snap()); setG(emptyGraph(g.layout)); setSel(null); setPathFrom(null); setHiddenTypes(new Set()); setHiddenRels(new Set()); setError(null); };
-  const changeLayout = (m: LayoutMode) => { setG((cur) => relayout(cur, m, sel?.kind === "node" ? sel.key : cur.focus)); setFitToken((n) => n + 1); };
+  const back = () => { const h = undo(histRef.current); histRef.current = h; setHist(h); setPathFrom(null); setFitToken((n) => n + 1); };
+  const forward = () => { const h = redo(histRef.current); histRef.current = h; setHist(h); setPathFrom(null); setFitToken((n) => n + 1); };
+  const reset = () => { commit("Reset", (m) => emptyModel(m.layout)); setSel(null); setPathFrom(null); setHiddenTypes(new Set()); setHiddenRels(new Set()); setError(null); };
+  const changeLayout = (m: LayoutMode) => { commit(`Layout ${m}`, (cur) => relayout(cur, m, sel?.kind === "node" ? sel.key : cur.focus)); setFitToken((n) => n + 1); };
   useEffect(() => { if (active) setFitToken((n) => n + 1); }, [active]);
   // Keyboard: "/" focuses search, Escape clears selection.
   useEffect(() => {
@@ -112,12 +109,14 @@ export function ExplorerView({ openKey, onOpened, active }: { openKey: string | 
     };
     window.addEventListener("keydown", h);
     return () => window.removeEventListener("keydown", h);
-  }, [active]);
-  // Visible graph = filters applied client-side to what the server already returned.
-  const nodesAll = Object.values(g.nodes);
+  }, [active, setSel, setHover]);
+  // Visible graph = drawn stored elements with the type and relationship filters applied client-side.
+  const nodesAll = [...g.nodes.values()].map((r) => r.node).filter((n) => !g.hidden.has(n.key));
+  const edgesAll = [...g.edges.values()].map((r) => r.edge);
+  const nodeRecord = Object.fromEntries([...g.nodes].map(([k, r]) => [k, r.node]));
   const visibleNodes = nodesAll.filter((n) => !hiddenTypes.has(n.label));
   const vset = new Set(visibleNodes.map((n) => n.key));
-  const visibleEdges = Object.values(g.edges).filter((e) => !hiddenRels.has(e.type) && vset.has(e.source) && vset.has(e.target));
+  const visibleEdges = edgesAll.filter((e) => !hiddenRels.has(e.type) && vset.has(e.source) && vset.has(e.target));
   const selectedKey = sel?.kind === "node" ? sel.key : null;
   const neighbourhood = useMemo(() => {
     if (!focusMode || !selectedKey) return null;
@@ -128,19 +127,20 @@ export function ExplorerView({ openKey, onOpened, active }: { openKey: string | 
   const shownNodes = neighbourhood ? visibleNodes.filter((n) => neighbourhood.has(n.key)) : visibleNodes;
   const shownEdges = neighbourhood ? visibleEdges.filter((e) => neighbourhood.has(e.source) && neighbourhood.has(e.target)) : visibleEdges;
   const typesPresent = ENTITY_LABELS.filter((l) => nodesAll.some((n) => n.label === l));
-  const relsPresent = RELATIONSHIP_TYPES.filter((t) => Object.values(g.edges).some((e) => e.type === t));
-  const partial = Object.values(g.loaded).filter((v) => v.total > v.loaded);
+  const relsPresent = RELATIONSHIP_TYPES.filter((t) => edgesAll.some((e) => e.type === t));
+  const partial = [...g.groups.values()].filter((gr) => groupDrawn(g, gr));
   const hiddenCount = nodesAll.length - visibleNodes.length;
   const pathNodes = new Set(g.path?.found ? g.path.nodes.map((n) => n.key) : []);
   const pathEdges = new Set(g.path?.found ? g.path.edges.map((e) => e.key) : []);
   const inGraphHits = inGraph.trim().length >= 2 ? shownNodes.filter((n) => `${n.title} ${n.subtitle}`.toLowerCase().includes(inGraph.trim().toLowerCase())).slice(0, 8) : [];
-  const selNode: ExploreNode | null = selectedKey ? (g.nodes[selectedKey] ?? null) : null;
-  const selEdge: ExploreEdge | null = sel?.kind === "edge" ? (g.edges[sel.key] ?? null) : null;
+  const selNode: ExploreNode | null = selectedKey ? (g.nodes.get(selectedKey)?.node ?? null) : null;
+  const selEdge: ExploreEdge | null = sel?.kind === "edge" ? (g.edges.get(sel.key)?.edge ?? null) : null;
   const selectNode = (key: string) => setSel({ kind: "node", key });
+  const selGroup = selNode ? g.groups.get(groupKey(selNode.key, EXPAND_SIG)) : undefined;
   const filters = (
     <>
           <h2 className="fl-h">Investigation presets</h2>
-          <div className="mb-4 flex flex-col gap-1">{PRESETS.map((p) => <button key={p.q} type="button" className="fl-btn justify-start" onClick={() => setQuery(p.q)}>{p.label}</button>)}</div>
+          <div className="mb-4 flex flex-col gap-1">{PRESETS.map((p) => <button key={p.key} type="button" className="fl-btn justify-start" data-testid="x-preset" onClick={() => void openStored(p.key)}>{p.label}</button>)}</div>
           <h2 className="fl-h">Entity types</h2>
           {typesPresent.length === 0 ? <p className="mb-4 text-[11px] text-(--text-3)">Types appear when a graph is open.</p> : null}
           <div className="mb-4 flex flex-col gap-1">
@@ -161,7 +161,7 @@ export function ExplorerView({ openKey, onOpened, active }: { openKey: string | 
                   <input type="checkbox" checked={on} onChange={() => setHiddenRels((cur) => { const n = new Set(cur); if (on) n.add(t); else n.delete(t); return n; })} />
                   <svg width="26" height="8" aria-hidden><line x1="0" y1="4" x2="26" y2="4" stroke={c.color} strokeWidth="2" {...(c.dash ? { strokeDasharray: c.dash } : {})} /></svg>
                   <span className="font-mono text-[10px]">{t}</span>
-                  <span className="ml-auto text-(--text-3)">{Object.values(g.edges).filter((e) => e.type === t).length}</span>
+                  <span className="ml-auto text-(--text-3)">{edgesAll.filter((e) => e.type === t).length}</span>
                 </label>
               );
             })}
@@ -171,10 +171,10 @@ export function ExplorerView({ openKey, onOpened, active }: { openKey: string | 
   );
   const inspector = (
           <Inspector
-            node={selNode} edge={selEdge} nodes={g.nodes} path={g.path} pathFrom={pathFrom} loaded={selNode ? g.loaded[selNode.key] : undefined}
-            onExpand={(k) => void expandNode(k)} onCollapse={(k) => { commit(snap()); setG((c) => collapse(c, k)); }} onHide={(k) => { commit(snap()); setG((c) => hide(c, k)); setSel(null); }}
+            node={selNode} edge={selEdge} nodes={nodeRecord} path={g.path} pathFrom={pathFrom} loaded={selGroup ? { loaded: selGroup.nextOffset, total: selGroup.bucket.count } : undefined}
+            onExpand={(k) => void expandNode(k)} onCollapse={(k) => { commit("Collapse", (m) => collapse(m, k)); }} onHide={(k) => { commit("Hide", (m) => hide(m, k)); setSel(null); }}
             onSetPathStart={(k) => setPathFrom(k)} onFindPath={(k) => void findPath(k)} onSelectNode={selectNode} onSelectEdge={(k) => setSel({ kind: "edge", key: k })}
-            onClearPath={() => setG((c) => ({ ...c, path: null }))} onClear={() => setSel(null)}
+            onClearPath={() => { commit("Clear path", (m) => setPath(m, null)); }} onClear={() => setSel(null)}
           />
   );
   const leftInline = !layout.leftDrawer && !layout.leftCollapsed;
@@ -194,26 +194,7 @@ export function ExplorerView({ openKey, onOpened, active }: { openKey: string | 
   return (
     <div className="fl-dark flex h-full min-h-0 flex-col" data-testid="explorer">
       <div className="flex flex-wrap items-center gap-2 border-b border-(--border) px-3 py-2">
-        <div className="relative w-72 max-w-full">
-          <Search size={14} className="pointer-events-none absolute left-2 top-2.5 text-(--text-3)" aria-hidden />
-          <input ref={searchRef} aria-label="Search entities" data-testid="x-search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search NDC, product, labeler, DUNS, FEI, set ID…  ( / )" className="fl-input w-full pl-7" />
-          {query.trim().length >= 2 ? (
-            <div className="fl-pop absolute left-0 top-9 z-30 max-h-[60vh] w-[26rem] overflow-y-auto" data-testid="x-results" role="listbox">
-              {searching && !results ? <p className="p-3 text-xs text-(--text-3)">Searching the packaged store…</p> : null}
-              {results && results.hits.length === 0 ? <p className="p-3 text-xs text-(--text-3)">No entity matches “{results.query}”. Search covers establishment name, address, DUNS and FEI; organization name and DUNS; product name and NDC prefix; set ID and label version ID.</p> : null}
-              {results?.hits.map((h) => {
-                const s = NODE_STYLE[h.node.label];
-                return (
-                  <button key={h.node.key} type="button" role="option" aria-selected={false} data-testid="x-result" onClick={() => void open(h.node)} className="fl-row flex w-full items-center gap-2 px-3 py-2 text-left">
-                    <s.icon size={16} color={s.color} aria-hidden />
-                    <span className="min-w-0 flex-1"><span className="block truncate text-xs text-(--text-1)" data-stored-value>{h.node.title}</span><span className="block truncate text-[10px] text-(--text-3)">{s.name} · {h.node.subtitle} · matched {h.matchedOn}</span></span>
-                  </button>
-                );
-              })}
-              {results?.truncated ? <FixedStatement id="FS-29" className="border-t border-(--border) p-2 text-[10px] text-(--caution)" /> : null}
-            </div>
-          ) : null}
-        </div>
+        <SearchBox client={client} onOpen={(n) => void open(n)} inputRef={searchRef} />
         <div className="flex items-center gap-1" role="group" aria-label="Layout">
           {LAYOUTS.map((l) => <button key={l.id} type="button" aria-pressed={g.layout === l.id} onClick={() => changeLayout(l.id)} className="fl-btn" data-active={g.layout === l.id}>{l.label}</button>)}
         </div>
@@ -221,7 +202,8 @@ export function ExplorerView({ openKey, onOpened, active }: { openKey: string | 
           <button type="button" className="fl-btn" onClick={() => setFitToken((n) => n + 1)} title="Fit graph to view"><Maximize2 size={13} /> Fit</button>
           <button type="button" className="fl-btn" disabled={!selNode} onClick={() => selNode && setCenter({ key: selNode.key, n: Date.now() })} title="Center selected node"><Crosshair size={13} /> Center</button>
           <button type="button" className="fl-btn" disabled={!selNode} aria-pressed={focusMode} data-active={focusMode} onClick={() => setFocusMode((v) => !v)} title="Show only the selected node and its visible neighbours">{focusMode ? <Minimize2 size={13} /> : <Expand size={13} />} Focus</button>
-          <button type="button" className="fl-btn" disabled={history.length === 0} onClick={back} data-testid="x-back"><ArrowLeft size={13} /> Back</button>
+          <button type="button" className="fl-btn" disabled={!canUndo(hist)} onClick={back} data-testid="x-back"><ArrowLeft size={13} /> Back</button>
+          <button type="button" className="fl-btn" disabled={!canRedo(hist)} onClick={forward} data-testid="x-forward"><ArrowRight size={13} /> Forward</button>
           <button type="button" className="fl-btn" disabled={nodesAll.length === 0} onClick={reset} data-testid="x-reset"><RotateCcw size={13} /> Reset</button>
         </div>
         <div className="relative ml-auto w-48">
@@ -255,7 +237,7 @@ export function ExplorerView({ openKey, onOpened, active }: { openKey: string | 
               <div className="max-w-md text-center">
                 <h2 className="text-lg font-semibold text-(--text-1)">See the factory behind the label</h2>
                 <p className="mt-2 text-sm text-(--text-3)">Search for a product, labeler, establishment, DUNS, FEI, NDC or set ID. The graph opens around that entity and grows only when you expand it. Nothing is loaded in advance.</p>
-                <div className="mt-4 flex flex-wrap justify-center gap-2">{PRESETS.map((p) => <button key={p.q} type="button" className="fl-btn" onClick={() => { setQuery(p.q); searchRef.current?.focus(); }}>{p.label}</button>)}</div>
+                <div className="mt-4 flex flex-wrap justify-center gap-2">{PRESETS.map((p) => <button key={p.key} type="button" className="fl-btn" data-testid="x-preset" onClick={() => void openStored(p.key)}>{p.label}</button>)}</div>
               </div>
             </div>
           ) : (
@@ -270,9 +252,9 @@ export function ExplorerView({ openKey, onOpened, active }: { openKey: string | 
           {nodesAll.length > 0 ? (
             <div className="pointer-events-none absolute left-3 top-3 flex max-w-[70%] flex-col gap-1" data-testid="x-status">
               <span className="pointer-events-auto w-fit rounded border border-(--border) bg-(--surface-0)/90 px-2 py-1 text-[11px] text-(--text-2)">{shownNodes.length} nodes · {shownEdges.length} relationships shown{hiddenCount > 0 ? ` · ${hiddenCount} hidden by type filter` : ""}{neighbourhood ? " · focus mode" : ""}</span>
-              {partial.length > 0 ? <FixedStatement id="FS-17" as="div" values={{ nodes: partial.length, relationships: partial.reduce((a, v) => a + v.total - v.loaded, 0) }} className="pointer-events-auto w-fit rounded border border-(--caution)/30 bg-(--caution-bg)/95 px-2 py-1 text-[11px] text-(--caution)" testId="x-partial" /> : null}
+              {partial.length > 0 ? <FixedStatement id="FS-17" as="div" values={{ nodes: partial.length, relationships: partial.reduce((a, v) => a + v.bucket.count - v.nextOffset, 0) }} className="pointer-events-auto w-fit rounded border border-(--caution)/30 bg-(--caution-bg)/95 px-2 py-1 text-[11px] text-(--caution)" testId="x-partial" /> : null}
               {busy ? <span className="pointer-events-auto w-fit rounded border border-(--border) bg-(--surface-0)/90 px-2 py-1 text-[11px] text-(--accent)" role="status">{busy}…</span> : null}
-              {pathFrom ? <span className="pointer-events-auto flex w-fit items-center gap-2 rounded border border-(--caution)/30 bg-(--caution-bg)/95 px-2 py-1 text-[11px] text-(--caution)" data-testid="x-path-banner">Path start: {g.nodes[pathFrom]?.title ?? pathFrom}. Select another entity, then “Find path”.<button type="button" className="underline" onClick={() => setPathFrom(null)}>Cancel</button></span> : null}
+              {pathFrom ? <span className="pointer-events-auto flex w-fit items-center gap-2 rounded border border-(--caution)/30 bg-(--caution-bg)/95 px-2 py-1 text-[11px] text-(--caution)" data-testid="x-path-banner">Path start: {g.nodes.get(pathFrom)?.node.title ?? pathFrom}. Select another entity, then “Find path”.<button type="button" className="underline" onClick={() => setPathFrom(null)}>Cancel</button></span> : null}
             </div>
           ) : null}
         </section>

@@ -1,5 +1,5 @@
 // Explorer API client. Same-origin, GET only, every call cancellable.
-import type { ConcentrationResponse, ExpandResponse, ExploreNode, PathResponse, SearchResponse, SiteDetailResponse, TemporalDocumentRow, TemporalResponse, RelationshipType } from "../../../shared/explore";
+import type { ConcentrationResponse, ExpandResponse, ExploreNode, PathResponse, SearchResponse, SiteDetailResponse, TemporalDocumentRow, TemporalResponse, RelationshipType } from "../../../shared/explore.js";
 export class ExploreApiError extends Error {
   constructor(readonly status: number, readonly code: string, message: string) { super(message); }
 }
