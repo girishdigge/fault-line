@@ -177,7 +177,7 @@ The full dependency lists are in each task's **Depends on** field. This map is a
 
 - Child inventory, V2.0: DS-T1–DS-T4 (design-system plan).
 
-- [ ] V2-T0.5 V2.0 acceptance gate
+- [x] V2-T0.5 V2.0 acceptance gate
   - **Objective:** Decide whether V2.0 passes.
   - **Depends on:** V2-T0.1–V2-T0.4, DS-T1–DS-T4.
   - **Prerequisites:** every dependency is complete, with its evidence recorded.

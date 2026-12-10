@@ -260,3 +260,49 @@ There were no failures. None of the observations below is a new baseline defect,
 **Final repository state:** the same 16 working-tree entries as in §2, plus the new untracked file `docs/product-excellence/v2-gates.md`. HEAD is still `8073d9caf6044df1b2ebbadaf56488d5141c6b7f`.
 
 V2-T0.1 unblocks V2-T0.2, V2-T0.3, V2-T0.4 and DS-T1. None of those tasks has started. The owner decides which one runs next.
+
+## §V2.0 — V2-T0.5 V2.0 acceptance gate
+**Task:** V2-T0.5, from `.kiro/specs/fault-line-v2/tasks.md`. Procedure: V2-D§15. Checklist: `v2-acceptance-strategy.md` §3.0.
+**Result: PASS.** No blocking findings. The owner decides on any commit (Q-10); the agent made none.
+
+### 1. Pre-checks
+| Item | Value |
+|---|---|
+| Branch / HEAD | `main` / `9f1f36cf13c465cf166e5cd64389bd33354631d1` "Guided view re-theme" |
+| Working tree before | ` M .kiro/specs/fault-line-v2/tasks.md`, `?? .kiro/specs/fault-line-v2/tasks.meta.json`. No source change uncommitted |
+| Store hash before | `cc2b8fb9f42215d60639079a91c105d602d27ece9d3fe3b24e957c84bfd11d0c` |
+| Prerequisites | V2-T0.1–V2-T0.4 are committed (`8073d9c`..`d8fa473`) and DS-T1–DS-T4 are committed (`74acf77`..`9f1f36c`); each is marked complete in its `tasks.md` |
+
+### 2. Commands
+| Command | Exit | Result |
+|---|---|---|
+| `npm run build` | 0 | pass |
+| `npm run lint` | 0 | pass, no findings |
+| `npm run typecheck` | 0 | pass |
+| `npm test` | 0 | Vitest: 30 files, 635 tests passed (baseline 387; growth is the V2-T0.2–T0.4 and DS-T1–T4 tests) |
+| `npm run test:e2e` | 0 | Playwright: 160 passed (baseline 115) |
+| `bash scripts/clean-clone-test.sh --worktree` | 0 | `clean-clone: OK (C-01..C-12)`; C-06 4 paths / 11 nodes / 13 edges; C-07 35 / 57; C-12 G2 92 = 35+56+1, G4 42 compared and 5 no longer declare |
+
+### 3. Checklist
+| # | Item | Result | Evidence |
+|---|---|---|---|
+| 1 | Full provenance, V2-T0.2 (b) scopes and (g) bases | PASS | `tests/backend/provenance.test.ts` (34 scope and basis assertions, including `registrationBasisFor` units and the real-store route cases), `explore-errors.test.ts` and `explore.test.ts`: 214 tests passed across the six gate-relevant files |
+| 2 | Cache-key collision test | PASS | `tests/backend/cache.test.ts`: the same template and params under two hashes give two keys |
+| 3 | Wording test, allowlist of 8 | PASS | `tests/grounding/wording-v2.test.ts` asserts `WORDING_ALLOWLIST` has length 8; the rendered-text scan `tests/e2e/wording-v2.spec.ts` passed in the e2e run |
+| 4 | e2e leaves archived screenshots unchanged (F-19) | PASS | `git status --short docs/product-excellence/screenshots/` was empty before and after `npm run test:e2e` (before the archive step below) |
+| 5 | No explore console errors (F-13) | PASS | 0 `console.error` lines in the e2e log. The only console line is a Vite `console.warn` about reduced motion |
+| 6 | Site-detail total from the count (F-03) | PASS | `tests/backend/explore.test.ts`: `site?id=n898&limit=1` gives `totalLabelers = 2` |
+| 7 | Contrast and no horizontal scroll at three viewports | PASS | `tests/design/contrast.test.ts` passed in Vitest. `tests/ui/shell-v2.spec.ts` "no horizontal page scroll in every view" passed at 1280×720, 1440×900 and 1920×1080 |
+| 8 | Guided re-theme leaves Guided tests unchanged and passing | PASS | `tests/ui/guided-theme.spec.ts` G1 keeps 11 nodes, 13 edges and 4 paths. Existing Guided specs pass unchanged; clean-clone C-06, C-07 and C-12 hold the G1, G2 and G4 figures. No Guided test file changed since the baseline except the new `guided-theme.spec.ts` |
+| 9 | No dependency changes | PASS | `git diff 8073d9c HEAD -- package.json web/package.json package-lock.json` is empty; the working tree has no change to them |
+| 10 | Store hash unchanged | PASS | see §5 |
+
+### 4. Archive
+15 screenshots in `docs/product-excellence/screenshots/v2/V2.0/`: `G1`–`G4` and `shell` at 1280x720, 1440x900 and 1920x1080 (`<name>-<w>x<h>.png`). They were captured with the mocked-API Playwright setup of `tests/ui/mock-api.ts` by a temporary spec that was deleted afterwards. This is the explicit gate update of archived screenshots (V2-R1.8); no file in the older `screenshots/` folder changed.
+
+### 5. Post-checks
+- Store hash after all commands and the archive run: `cc2b8fb9f42215d60639079a91c105d602d27ece9d3fe3b24e957c84bfd11d0c` (unchanged). Clean-clone C-04 and C-08 agree.
+- `git status --short` after: `.kiro/specs/fault-line-v2/tasks.md` (modified), `.kiro/specs/fault-line-v2/tasks.meta.json` (untracked) and the new `docs/product-excellence/screenshots/v2/` folder, plus this record.
+
+### 6. Observation
+Playwright empties the ignored `test-results/` folder on each run, so the DS-T3 and DS-T4 evidence screenshots (`test-results/ds-t3`, `ds-t4`) and the sample route JSON no longer exist there. Their content is covered by the archive above and by the passing tests. No live model call, `.env` read or `scripts/smoke-luna.mjs` was used.
