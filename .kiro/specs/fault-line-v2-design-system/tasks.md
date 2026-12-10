@@ -49,7 +49,7 @@
   - _Requirements: DS-R3.1–3.5, DS-R10.1, V2-R2.15_
   - _Design: DS-D§3, DS-D§8_
 
-- [ ] DS-T3 App shell, view tabs and responsive panels
+- [x] DS-T3 App shell, view tabs and responsive panels
   - **Objective:** Build `AppShell`, with a persistent panel layout and drawers.
   - **Depends on:** DS-T2.
   - **Scope / files:**

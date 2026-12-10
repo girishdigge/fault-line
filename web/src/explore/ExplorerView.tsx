@@ -1,8 +1,10 @@
 // Network Explorer: search, progressive expansion, filters, layouts, path tracing, history. All data via /api/explore.
 import { ReactFlowProvider } from "@xyflow/react";
-import { ArrowLeft, Crosshair, Expand, Maximize2, Minimize2, RotateCcw, Search, X } from "lucide-react";
+import { ArrowLeft, Crosshair, Expand, Maximize2, Minimize2, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, RotateCcw, Search, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ENTITY_LABELS, RELATIONSHIP_TYPES, type EntityLabel, type ExploreEdge, type ExploreNode, type RelationshipType, type SearchResponse } from "../../../shared/explore";
+import { Drawer, DrawerContent, IconButton } from "../design";
+import { INSPECTOR_MAX, INSPECTOR_MIN, LEFT_WIDTH, RAIL_WIDTH, useLayout } from "../app/layout";
 import * as api from "./api";
 import { ExploreCanvas } from "./ExploreCanvas";
 import { FixedStatement } from "./FixedStatement";
@@ -32,6 +34,8 @@ export function ExplorerView({ openKey, onOpened, active }: { openKey: string | 
   const [searching, setSearching] = useState(false);
   const [inGraph, setInGraph] = useState("");
   const [focusMode, setFocusMode] = useState(false);
+  const layout = useLayout();
+  const [drawer, setDrawer] = useState<"left" | "inspector" | null>(null);
   const inflight = useRef<AbortController | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const commit = useCallback((prev: Snapshot) => setHistory((h) => [...h.slice(-29), prev]), []);
@@ -133,6 +137,60 @@ export function ExplorerView({ openKey, onOpened, active }: { openKey: string | 
   const selNode: ExploreNode | null = selectedKey ? (g.nodes[selectedKey] ?? null) : null;
   const selEdge: ExploreEdge | null = sel?.kind === "edge" ? (g.edges[sel.key] ?? null) : null;
   const selectNode = (key: string) => setSel({ kind: "node", key });
+  const filters = (
+    <>
+          <h2 className="fl-h">Investigation presets</h2>
+          <div className="mb-4 flex flex-col gap-1">{PRESETS.map((p) => <button key={p.q} type="button" className="fl-btn justify-start" onClick={() => setQuery(p.q)}>{p.label}</button>)}</div>
+          <h2 className="fl-h">Entity types</h2>
+          {typesPresent.length === 0 ? <p className="mb-4 text-[11px] text-(--text-3)">Types appear when a graph is open.</p> : null}
+          <div className="mb-4 flex flex-col gap-1">
+            {typesPresent.map((l) => {
+              const s = NODE_STYLE[l];
+              const on = !hiddenTypes.has(l);
+              return <label key={l} className="fl-check"><input type="checkbox" checked={on} onChange={() => setHiddenTypes((cur) => { const n = new Set(cur); if (on) n.add(l); else n.delete(l); return n; })} /><s.icon size={13} color={s.color} aria-hidden /><span>{s.name}</span><span className="ml-auto text-(--text-3)">{nodesAll.filter((n) => n.label === l).length}</span></label>;
+            })}
+          </div>
+          <h2 className="fl-h">Relationships</h2>
+          {relsPresent.length === 0 ? <p className="mb-4 text-[11px] text-(--text-3)">Legend is built from the relationships in view.</p> : null}
+          <div className="mb-3 flex flex-col gap-1" data-testid="x-legend">
+            {relsPresent.map((t) => {
+              const c = CATEGORY_STYLE[edgeCategory(t)];
+              const on = !hiddenRels.has(t);
+              return (
+                <label key={t} className="fl-check">
+                  <input type="checkbox" checked={on} onChange={() => setHiddenRels((cur) => { const n = new Set(cur); if (on) n.add(t); else n.delete(t); return n; })} />
+                  <svg width="26" height="8" aria-hidden><line x1="0" y1="4" x2="26" y2="4" stroke={c.color} strokeWidth="2" {...(c.dash ? { strokeDasharray: c.dash } : {})} /></svg>
+                  <span className="font-mono text-[10px]">{t}</span>
+                  <span className="ml-auto text-(--text-3)">{Object.values(g.edges).filter((e) => e.type === t).length}</span>
+                </label>
+              );
+            })}
+          </div>
+          <p className="text-[10px] leading-snug text-(--text-3)">Arrows follow the stored direction. Unchecked relationship types are also left out of the next expansion.</p>
+    </>
+  );
+  const inspector = (
+          <Inspector
+            node={selNode} edge={selEdge} nodes={g.nodes} path={g.path} pathFrom={pathFrom} loaded={selNode ? g.loaded[selNode.key] : undefined}
+            onExpand={(k) => void expandNode(k)} onCollapse={(k) => { commit(snap()); setG((c) => collapse(c, k)); }} onHide={(k) => { commit(snap()); setG((c) => hide(c, k)); setSel(null); }}
+            onSetPathStart={(k) => setPathFrom(k)} onFindPath={(k) => void findPath(k)} onSelectNode={selectNode} onSelectEdge={(k) => setSel({ kind: "edge", key: k })}
+            onClearPath={() => setG((c) => ({ ...c, path: null }))} onClear={() => setSel(null)}
+          />
+  );
+  const leftInline = !layout.leftDrawer && !layout.leftCollapsed;
+  const inspInline = !layout.inspectorDrawer && !layout.inspectorCollapsed;
+  const columns = [leftInline ? `${LEFT_WIDTH}px` : `${RAIL_WIDTH}px`, "minmax(0,1fr)", inspInline ? `${layout.inspectorWidth}px` : `${RAIL_WIDTH * 0.75}px`].join(" ");
+  const startResize = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const startX = e.clientX; const startW = layout.inspectorWidth;
+    const move = (m: PointerEvent) => layout.setInspectorWidth(startW + (startX - m.clientX));
+    const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); };
+    window.addEventListener("pointermove", move); window.addEventListener("pointerup", up);
+  };
+  const resizeKey = (e: React.KeyboardEvent) => {
+    if (e.key === "ArrowLeft") { e.preventDefault(); layout.setInspectorWidth(layout.inspectorWidth + 16); }
+    if (e.key === "ArrowRight") { e.preventDefault(); layout.setInspectorWidth(layout.inspectorWidth - 16); }
+  };
   return (
     <div className="fl-dark flex h-full min-h-0 flex-col" data-testid="explorer">
       <div className="flex flex-wrap items-center gap-2 border-b border-(--border) px-3 py-2">
@@ -180,37 +238,17 @@ export function ExplorerView({ openKey, onOpened, active }: { openKey: string | 
           <span>{error}</span><button type="button" className="fl-btn" onClick={() => setError(null)}><X size={12} /> Dismiss</button>
         </div>
       ) : null}
-      <div className="grid min-h-0 flex-1 grid-cols-[13rem_minmax(0,1fr)_21rem] max-[1100px]:grid-cols-[minmax(0,1fr)_19rem]">
-        <aside className="overflow-y-auto border-r border-(--border) p-3 max-[1100px]:hidden" aria-label="Filters and legend">
-          <h2 className="fl-h">Investigation presets</h2>
-          <div className="mb-4 flex flex-col gap-1">{PRESETS.map((p) => <button key={p.q} type="button" className="fl-btn justify-start" onClick={() => setQuery(p.q)}>{p.label}</button>)}</div>
-          <h2 className="fl-h">Entity types</h2>
-          {typesPresent.length === 0 ? <p className="mb-4 text-[11px] text-(--text-3)">Types appear when a graph is open.</p> : null}
-          <div className="mb-4 flex flex-col gap-1">
-            {typesPresent.map((l) => {
-              const s = NODE_STYLE[l];
-              const on = !hiddenTypes.has(l);
-              return <label key={l} className="fl-check"><input type="checkbox" checked={on} onChange={() => setHiddenTypes((cur) => { const n = new Set(cur); if (on) n.add(l); else n.delete(l); return n; })} /><s.icon size={13} color={s.color} aria-hidden /><span>{s.name}</span><span className="ml-auto text-(--text-3)">{nodesAll.filter((n) => n.label === l).length}</span></label>;
-            })}
-          </div>
-          <h2 className="fl-h">Relationships</h2>
-          {relsPresent.length === 0 ? <p className="mb-4 text-[11px] text-(--text-3)">Legend is built from the relationships in view.</p> : null}
-          <div className="mb-3 flex flex-col gap-1" data-testid="x-legend">
-            {relsPresent.map((t) => {
-              const c = CATEGORY_STYLE[edgeCategory(t)];
-              const on = !hiddenRels.has(t);
-              return (
-                <label key={t} className="fl-check">
-                  <input type="checkbox" checked={on} onChange={() => setHiddenRels((cur) => { const n = new Set(cur); if (on) n.add(t); else n.delete(t); return n; })} />
-                  <svg width="26" height="8" aria-hidden><line x1="0" y1="4" x2="26" y2="4" stroke={c.color} strokeWidth="2" {...(c.dash ? { strokeDasharray: c.dash } : {})} /></svg>
-                  <span className="font-mono text-[10px]">{t}</span>
-                  <span className="ml-auto text-(--text-3)">{Object.values(g.edges).filter((e) => e.type === t).length}</span>
-                </label>
-              );
-            })}
-          </div>
-          <p className="text-[10px] leading-snug text-(--text-3)">Arrows follow the stored direction. Unchecked relationship types are also left out of the next expansion.</p>
-        </aside>
+      <div className="grid min-h-0 flex-1" style={{ gridTemplateColumns: columns }} data-testid="x-grid" data-left={leftInline ? "open" : layout.leftDrawer ? "drawer" : "rail"} data-inspector={inspInline ? "open" : layout.inspectorDrawer ? "drawer" : "rail"}>
+        {leftInline ? (
+          <aside className="overflow-y-auto border-r border-(--border) p-3" aria-label="Filters and legend" data-testid="x-left">
+            <div className="mb-2 flex justify-end"><IconButton label="Collapse filters panel" icon={<PanelLeftClose size={14} />} size="sm" data-testid="x-left-collapse" onClick={() => layout.setLeftCollapsed(true)} /></div>
+            {filters}
+          </aside>
+        ) : (
+          <aside className="flex flex-col items-center border-r border-(--border) py-2" aria-label="Filters and legend (collapsed)" data-testid="x-left-rail">
+            <IconButton label={layout.leftDrawer ? "Open filters drawer" : "Expand filters panel"} icon={<PanelLeftOpen size={14} />} size="sm" data-testid="x-left-expand" onClick={() => (layout.leftDrawer ? setDrawer("left") : layout.setLeftCollapsed(false))} />
+          </aside>
+        )}
         <section className="relative min-h-0 min-w-0" aria-label="Graph workspace">
           {nodesAll.length === 0 ? (
             <div className="flex h-full items-center justify-center p-6" data-testid="x-empty">
@@ -238,15 +276,24 @@ export function ExplorerView({ openKey, onOpened, active }: { openKey: string | 
             </div>
           ) : null}
         </section>
-        <aside className="min-h-0 overflow-y-auto border-l border-(--border)" aria-label="Inspector" data-testid="x-inspector">
-          <Inspector
-            node={selNode} edge={selEdge} nodes={g.nodes} path={g.path} pathFrom={pathFrom} loaded={selNode ? g.loaded[selNode.key] : undefined}
-            onExpand={(k) => void expandNode(k)} onCollapse={(k) => { commit(snap()); setG((c) => collapse(c, k)); }} onHide={(k) => { commit(snap()); setG((c) => hide(c, k)); setSel(null); }}
-            onSetPathStart={(k) => setPathFrom(k)} onFindPath={(k) => void findPath(k)} onSelectNode={selectNode} onSelectEdge={(k) => setSel({ kind: "edge", key: k })}
-            onClearPath={() => setG((c) => ({ ...c, path: null }))} onClear={() => setSel(null)}
-          />
-        </aside>
+        {inspInline ? (
+          <aside className="relative min-h-0 overflow-y-auto border-l border-(--border)" aria-label="Inspector" data-testid="x-inspector">
+            <div role="separator" aria-orientation="vertical" aria-label="Resize inspector" aria-valuemin={INSPECTOR_MIN} aria-valuemax={INSPECTOR_MAX} aria-valuenow={layout.inspectorWidth} tabIndex={0} data-testid="x-inspector-resize" className="absolute inset-y-0 left-0 z-10 w-1 cursor-col-resize hover:bg-(--accent)" onPointerDown={startResize} onKeyDown={resizeKey} />
+            <div className="flex justify-end px-2 pt-1"><IconButton label="Collapse inspector" icon={<PanelRightClose size={14} />} size="sm" data-testid="x-inspector-collapse" onClick={() => layout.setInspectorCollapsed(true)} /></div>
+            {inspector}
+          </aside>
+        ) : (
+          <aside className="flex flex-col items-center border-l border-(--border) py-2" aria-label="Inspector (collapsed)" data-testid="x-inspector-rail">
+            <IconButton label={layout.inspectorDrawer ? "Open inspector drawer" : "Expand inspector"} icon={<PanelRightOpen size={14} />} size="sm" data-testid="x-inspector-expand" onClick={() => (layout.inspectorDrawer ? setDrawer("inspector") : layout.setInspectorCollapsed(false))} />
+          </aside>
+        )}
       </div>
+      <Drawer open={drawer === "left" && layout.leftDrawer} onOpenChange={(o) => setDrawer(o ? "left" : null)}>
+        <DrawerContent title="Filters and legend" side="left"><div className="fl-dark" data-testid="x-left-drawer">{filters}</div></DrawerContent>
+      </Drawer>
+      <Drawer open={drawer === "inspector" && layout.inspectorDrawer} onOpenChange={(o) => setDrawer(o ? "inspector" : null)}>
+        <DrawerContent title="Inspector" side="right"><div className="fl-dark" data-testid="x-inspector-drawer">{inspector}</div></DrawerContent>
+      </Drawer>
       <div className="sr-only" aria-live="polite">{busy ?? ""}</div>
     </div>
   );

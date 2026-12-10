@@ -34,6 +34,18 @@
         "chatSessionId": "sess_063d9488-22d6-475c-a1b3-c27645a8c104",
         "timestamp": 1796909740784
       }
+    ],
+    "DS-T3 App shell, view tabs and responsive panels": [
+      {
+        "executionId": "4a0d7b44-3cac-47b3-ad99-77c39494f517",
+        "chatSessionId": "sess_f6838fb4-4f96-408f-9a4c-e1152f73aedf",
+        "timestamp": 1796910904717
+      },
+      {
+        "executionId": "4a0d7b44-3cac-47b3-ad99-77c39494f517",
+        "chatSessionId": "sess_f6838fb4-4f96-408f-9a4c-e1152f73aedf",
+        "timestamp": 1796911295833
+      }
     ]
   }
 }
