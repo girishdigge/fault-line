@@ -306,3 +306,9 @@ V2-T0.1 unblocks V2-T0.2, V2-T0.3, V2-T0.4 and DS-T1. None of those tasks has st
 
 ### 6. Observation
 Playwright empties the ignored `test-results/` folder on each run, so the DS-T3 and DS-T4 evidence screenshots (`test-results/ds-t3`, `ds-t4`) and the sample route JSON no longer exist there. Their content is covered by the archive above and by the passing tests. No live model call, `.env` read or `scripts/smoke-luna.mjs` was used.
+
+## Evidence reconciliation: DS-T4 before-theme screenshots
+
+The four pre-theme DS-T4 screenshots (G1–G4) lost from `test-results/ds-t4` (see §6 above) were recovered. They were reconstructed from the committed pre-DS-T4 baseline `cbcb794`, extracted with `git archive` into an isolated temporary snapshot, using the `DS_T4_PHASE=before` screenshot tests at 1440×900. The main working tree was not touched. Images and manifest (method, fixtures, SHA-256): [`screenshots/v2/V2.0/DS-T4-before/`](screenshots/v2/V2.0/DS-T4-before/MANIFEST.md).
+
+This closes only the missing DS-T4 before-theme screenshot gap. It does not resolve contrast-test coverage or G2–G4 after-theme visual fidelity.
