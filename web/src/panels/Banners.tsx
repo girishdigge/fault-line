@@ -31,7 +31,7 @@ export function bannerFor(runState: string | null): BannerSpec | null {
   if (runState in STOPS) return { tone: "warn", title: `Stopped: ${runState}`, body: `${STOPS[runState]} The panels below come directly from the data. Partial results are marked incomplete.` };
   return null;
 }
-const TONE = { warn: "border-amber-500", error: "border-destructive", info: "border-border" } as const;
+const TONE = { warn: "border-[color:var(--caution)]", error: "border-destructive", info: "border-border" } as const;
 
 export function StateBanner({ runState, reason }: { runState: string | null; reason: string | null }) {
   const b = bannerFor(runState);

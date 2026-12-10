@@ -71,7 +71,7 @@ export function TracePanel({ steps, trace, waiting }: { steps: StepView[]; trace
       ) : null}
       {trace ? <CostFigures trace={trace} /> : null}
       {trace?.requests.some((r) => r.ledgerState === "UNCLASSIFIED") ? (
-        <p className="text-xs text-amber-600" data-testid="trace-unclassified-note">Cost unclassified: the usage details were missing or inconsistent, so the reservation stays counted.</p>
+        <p className="text-xs text-[color:var(--caution)]" data-testid="trace-unclassified-note">Cost unclassified: the usage details were missing or inconsistent, so the reservation stays counted.</p>
       ) : null}
     </div>
   );

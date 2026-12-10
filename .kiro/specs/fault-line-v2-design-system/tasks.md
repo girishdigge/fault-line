@@ -69,7 +69,7 @@
   - _Requirements: DS-R4.1–4.6, V2-R1.2, V2-R8.1, V2-R8.3_
   - _Design: DS-D§4_
 
-- [ ] DS-T4 Guided view re-theme (visual only)
+- [x] DS-T4 Guided view re-theme (visual only)
   - **Objective:** Apply the tokens to the Guided panes and graph (D-17).
   - **Depends on:** DS-T3.
   - **Scope / files:** class and token changes only, in `web/src/app/Panes.tsx`, `web/src/panels/*`, `web/src/graph/*`, `web/src/inspector/*`, `web/src/products/*` and `web/src/trace/*`.

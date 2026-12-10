@@ -34,7 +34,7 @@ export function LeftPane() {
   const active = wb.status === "starting" || wb.status === "running";
   useInvestigationEvents(wb.currentId);
   return (
-    <div className="flex h-full flex-col gap-4 overflow-y-auto p-3" data-testid="left-pane">
+    <div className="fl-guided flex h-full flex-col gap-4 overflow-y-auto p-3" data-testid="left-pane">
       <ErrorToast id={wb.currentId} runState={wb.runState} />
       <section aria-labelledby="guided-h">
         <h2 id="guided-h" className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -76,7 +76,7 @@ export function LeftPane() {
           <h2 id="trace-h" className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             Trace
           </h2>
-          <Button variant="destructive" size="sm" disabled={!active} onClick={() => cancel.mutate()}>
+          <Button variant="destructive" size="sm" className="border border-destructive bg-[color:var(--danger-bg)] text-[color:var(--danger-text)]" disabled={!active} onClick={() => cancel.mutate()}>
             <Square className="size-3" aria-hidden /> Cancel
           </Button>
         </div>
@@ -92,7 +92,7 @@ export function CenterPane() {
   const panels = wb.panels;
   const finding = readFinding(wb.finding);
   return (
-    <div className="h-full overflow-y-auto p-3" data-testid="center-pane">
+    <div className="fl-guided h-full overflow-y-auto p-3" data-testid="center-pane">
       <Heading>Finding</Heading>
       {wb.status === "idle" ? (
         <p className="text-sm text-muted-foreground">Choose a guided investigation to begin. Nothing is shown until the data has been queried.</p>
@@ -123,7 +123,7 @@ export function RightPane() {
   const graph = useGraph(wb.currentId, wb.status === "done");
   const data = useMemo(() => (graph.data ? readGraph(graph.data) : null), [graph.data]);
   return (
-    <div className="h-full overflow-y-auto p-3" data-testid="right-pane">
+    <div className="fl-guided h-full overflow-y-auto p-3" data-testid="right-pane">
       <Heading>Graph and inspector</Heading>
       {graph.isError ? (
         <div className="rounded border border-destructive/50 p-3 text-sm" role="alert" data-testid="graph-error">

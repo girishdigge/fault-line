@@ -37,7 +37,7 @@ function Row({ r, index, name, highlighted, selected }: { r: ProductRow; index: 
         }
       }}
       style={{ position: "absolute", top: index * ROW_HEIGHT, height: ROW_HEIGHT, left: 0, right: 0 }}
-      className={cn(COLS, "cursor-pointer border-b border-border text-xs hover:bg-muted", highlighted && "bg-yellow-100", selected && "outline outline-2 outline-ring")}
+      className={cn(COLS, "cursor-pointer border-b border-border text-xs hover:bg-muted", highlighted && "bg-[color:var(--caution-bg)]", selected && "outline outline-2 outline-ring")}
     >
       <span role="cell" className="font-mono">{r.ndc}</span>
       <span role="cell" data-testid="product-state">

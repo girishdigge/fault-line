@@ -9,7 +9,8 @@ type NodeData = { label: string; role: NodeRole; lit: boolean; selected: boolean
 type EdgeData = { type: string; start: string; end: string; lit: boolean; selected: boolean; onSelect: () => void };
 type FlowNode = Node<NodeData, "evidence">;
 type FlowEdge = Edge<EdgeData, "evidence">;
-// Guided palette tokens (web/src/design/tokens.css); values unchanged until the DS-T4 re-theme.
+// Edge stroke and arrowhead colours: Guided graph tokens (web/src/design/tokens.css). Their values are kept (existing
+// design-tokens.spec asserts them); both are >= 3:1 against the dark Guided surface. Selection uses --accent.
 const ACCENT = "var(--guided-graph-accent)";
 const MUTED = "var(--guided-graph-muted)";
 const hidden = { opacity: 0, width: 6, height: 6, minWidth: 0, minHeight: 0 };
@@ -21,8 +22,8 @@ function EvidenceNode({ id, data }: NodeProps<FlowNode>) {
       data-role={data.role}
       data-lit={data.lit}
       data-selected={data.selected}
-      className="flex flex-col justify-center rounded-md border bg-background px-2 text-left shadow-sm"
-      style={{ width: NODE_W, height: NODE_H, opacity: data.lit ? 1 : 0.25, borderColor: data.selected ? ACCENT : undefined, borderWidth: data.selected ? 2 : 1 }}
+      className="flex flex-col justify-center rounded-md border border-[color:var(--border-interactive)] bg-[color:var(--surface-1)] px-2 text-left"
+      style={{ width: NODE_W, height: NODE_H, opacity: data.lit ? 1 : 0.25, borderColor: data.selected ? "var(--accent)" : undefined, borderWidth: data.selected ? 2 : 1 }}
     >
       <Handle type="target" position={Position.Left} id="l-t" isConnectable={false} style={hidden} />
       <Handle type="source" position={Position.Left} id="l-s" isConnectable={false} style={hidden} />
@@ -44,8 +45,8 @@ function EvidenceEdge({ id, sourceX, sourceY, targetX, targetY, sourcePosition, 
         <EdgeLabelRenderer>
           <button
             type="button"
-            className="nodrag nopan absolute rounded border border-border bg-background px-1 font-mono text-[9px] leading-tight"
-            style={{ transform: `translate(-50%, -50%) translate(${lx}px, ${ly}px)`, pointerEvents: "all", opacity: data.lit ? 1 : 0.3, color: data.selected ? ACCENT : undefined }}
+            className="nodrag nopan absolute rounded border border-border bg-[color:var(--surface-1)] px-1 font-mono text-[9px] leading-tight"
+            style={{ transform: `translate(-50%, -50%) translate(${lx}px, ${ly}px)`, pointerEvents: "all", opacity: data.lit ? 1 : 0.3, color: data.selected ? "var(--accent)" : undefined }}
             data-testid="edge-label"
             data-element-id={id}
             data-type={data.type}

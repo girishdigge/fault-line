@@ -67,3 +67,27 @@
   .fl-dark .react-flow__edge { cursor: pointer; }
   @media (prefers-reduced-motion: reduce) { .fl-dark *, .fl-dark *::before, .fl-dark *::after { transition: none !important; animation: none !important; } }
 }
+/*
+ * Guided re-theme (DS-T4, D-17). The three Guided panes carry `fl-guided`, which re-points the Tailwind semantic colours
+ * (mapped to --guided-* in @theme inline) onto the design tokens. :root keeps the unchanged --guided-* palette for the
+ * header and the existing assertions; --guided-graph-accent and --guided-graph-muted (edge strokes) are not overridden.
+ */
+@layer components {
+  .fl-guided {
+    --guided-background: var(--surface-0);
+    --guided-foreground: var(--text-1);
+    --guided-muted: var(--surface-2);
+    --guided-muted-foreground: var(--text-2);
+    --guided-border: var(--border-interactive); /* 3:1 for control and graph boundaries (DS-R1.4) */
+    --guided-primary: var(--accent);
+    --guided-primary-foreground: var(--surface-0);
+    --guided-destructive: var(--danger);
+    --guided-ring: var(--accent);
+    background: var(--surface-0);
+    color: var(--text-1);
+    color-scheme: dark;
+  }
+  .fl-guided .react-flow__controls-button { background: var(--surface-1); border-color: var(--border-interactive); fill: var(--text-1); color: var(--text-1); }
+  .fl-guided .react-flow__controls-button:hover { background: var(--surface-2); }
+  .fl-guided .react-flow__attribution { background: var(--surface-1); color: var(--text-3); }
+}
