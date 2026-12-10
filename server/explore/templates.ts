@@ -2,8 +2,34 @@
 const PATH_TYPES = "AT|DECLARES|FOR|LABELED_BY|HAS_VERSION|NEXT_VERSION|REGISTERED_BY|LISTS|AFFECTED";
 const nxPreview = (label: string): string =>
   `MATCH (n:${label}) WHERE id(n) IN $ids MATCH (n)-[r]-(m) RETURN id(n) AS id, type(r) AS t, id(startNode(r))=id(n) AS out, labels(m)[0] AS l, count(*) AS c ORDER BY id, c DESC, t, out, l LIMIT 48`;
+// NX-R3 / NX-D§4 neighbourhood templates. Relationship types of facet templates are fixed in the text; generic ones bind them.
+const NX_PAGE = "ORDER BY id(m), id(r) SKIP $skip LIMIT $lim";
+const NX_GENERIC_MATCH = "MATCH (n) WHERE id(n)=$id MATCH (n)-[r]-(m) WHERE type(r)=$t AND ((id(startNode(r))=id(n)) = $out) AND $l IN labels(m)";
+const NX_EST_AT = "MATCH (e) WHERE id(e)=$id MATCH (e)<-[r:AT]-(d:Declaration)<-[:DECLARES]-(lv:LabelVersion) OPTIONAL MATCH (lv)-[:LABELED_BY]->(o:Organization) WITH r, d, o WHERE d.operation=$op AND ((o IS NULL AND $lab = -1) OR id(o)=$lab)";
+const NX_LV_DECLARES = "MATCH (n) WHERE id(n)=$id MATCH (n)-[r:DECLARES]->(m:Declaration) WHERE m.operation=$op";
+const NX_ORG_LABELED = "MATCH (n) WHERE id(n)=$id MATCH (n)<-[r:LABELED_BY]-(m:LabelVersion) WHERE m.is_current=$cur";
+const NX_PRODUCT_FOR = "MATCH (n) WHERE id(n)=$id MATCH (n)<-[r:FOR]-(m:Declaration) WHERE m.operation=$op";
 export const EXPLORE_TEMPLATES = {
   ex_node: "MATCH (n) WHERE id(n)=$id RETURN n LIMIT 1",
+  // Summaries: one sentinel row beyond 40 buckets (LIMIT 41).
+  nx_summary_generic:
+    "MATCH (n) WHERE id(n)=$id MATCH (n)-[r]-(m) WHERE size($rels)=0 OR type(r) IN $rels RETURN type(r) AS t, id(startNode(r))=id(n) AS out, labels(m)[0] AS l, count(*) AS c ORDER BY c DESC, t, out, l LIMIT 41",
+  nx_summary_est_at:
+    "MATCH (e) WHERE id(e)=$id MATCH (e)<-[:AT]-(d:Declaration)<-[:DECLARES]-(lv:LabelVersion) OPTIONAL MATCH (lv)-[:LABELED_BY]->(o:Organization) RETURN d.operation AS op, id(o) AS oid, o.name AS labeler, count(DISTINCT d) AS c ORDER BY c DESC, op, oid LIMIT 41",
+  nx_summary_lv_declares: "MATCH (n) WHERE id(n)=$id MATCH (n)-[:DECLARES]->(d:Declaration) RETURN d.operation AS op, count(*) AS c ORDER BY c DESC, op LIMIT 41",
+  nx_summary_org_labeled: "MATCH (n) WHERE id(n)=$id MATCH (n)<-[:LABELED_BY]-(lv:LabelVersion) RETURN lv.is_current AS cur, count(*) AS c ORDER BY c DESC, cur LIMIT 41",
+  nx_summary_product_for: "MATCH (n) WHERE id(n)=$id MATCH (n)<-[:FOR]-(d:Declaration) RETURN d.operation AS op, count(*) AS c ORDER BY c DESC, op LIMIT 41",
+  // Group pages (stable order: member id, then relationship id) and the matching count templates.
+  nx_group_generic: `${NX_GENERIC_MATCH} RETURN r, m ${NX_PAGE}`,
+  nx_group_est_at: `${NX_EST_AT} RETURN DISTINCT r, d AS m ORDER BY id(m), id(r) SKIP $skip LIMIT $lim`,
+  nx_group_lv_declares: `${NX_LV_DECLARES} RETURN r, m ${NX_PAGE}`,
+  nx_group_org_labeled: `${NX_ORG_LABELED} RETURN r, m ${NX_PAGE}`,
+  nx_group_product_for: `${NX_PRODUCT_FOR} RETURN r, m ${NX_PAGE}`,
+  nx_count_generic: `${NX_GENERIC_MATCH} RETURN count(r) AS c`,
+  nx_count_est_at: `${NX_EST_AT} RETURN count(DISTINCT r) AS c`,
+  nx_count_lv_declares: `${NX_LV_DECLARES} RETURN count(r) AS c`,
+  nx_count_org_labeled: `${NX_ORG_LABELED} RETURN count(r) AS c`,
+  nx_count_product_for: `${NX_PRODUCT_FOR} RETURN count(r) AS c`,
   // NX-R1 / NX-D§4 search templates. Every parameter is bound; '' means "this match form is not in use".
   nx_search_establishment:
     "MATCH (n:Establishment) WHERE ($duns <> '' AND n.duns_s=$duns) OR ($fei <> '' AND n.fei=$fei) OR ($ql <> '' AND (toLower(coalesce(n.decrs_name,'')) CONTAINS $ql OR toLower(coalesce(n.declared_name,'')) CONTAINS $ql OR toLower(coalesce(n.address,'')) CONTAINS $ql)) RETURN n, CASE WHEN $duns <> '' AND n.duns_s=$duns THEN 'DUNS' WHEN $fei <> '' AND n.fei=$fei THEN 'FEI' WHEN toLower(coalesce(n.decrs_name,'')) CONTAINS $ql OR toLower(coalesce(n.declared_name,'')) CONTAINS $ql THEN 'name' ELSE 'address' END AS matched ORDER BY id(n) LIMIT $lim",

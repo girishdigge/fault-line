@@ -24,6 +24,18 @@
         "chatSessionId": "sess_fa3533e7-f0ec-4fbe-b984-768e7395feea",
         "timestamp": 1796913861752
       }
+    ],
+    "NX-T3 Neighbourhood summary, facets, first-ring allocation and group pages (server)": [
+      {
+        "executionId": "22c071fa-e7d8-4793-9521-f705d1ed71ae",
+        "chatSessionId": "sess_28a0382e-7a10-4134-b8c0-56dd03c5c79a",
+        "timestamp": 1796914068878
+      },
+      {
+        "executionId": "22c071fa-e7d8-4793-9521-f705d1ed71ae",
+        "chatSessionId": "sess_28a0382e-7a10-4134-b8c0-56dd03c5c79a",
+        "timestamp": 1796914485642
+      }
     ]
   }
 }

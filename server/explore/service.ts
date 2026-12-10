@@ -8,6 +8,8 @@ import type { ExploreTemplateId } from "./templates.js";
 import { QueryRecorder, returnedRegistrationContent } from "./provenance.js";
 import { nodeKey, toEdge, toNode } from "./serialize.js";
 import { detectIdentifier, planSearch, searchEntities } from "./search.js";
+import { NEIGHBOURHOOD_LIMITS, parseSignature, signatureKey, type GroupPage, type NeighbourhoodSummary } from "../../shared/explore/neighbourhood.js";
+import { firstRing, groupPage, summarise } from "./neighbourhood.js";
 import { EXPLORE_NOTES, fillStatement } from "../../shared/explore/statements.js";
 import { SEMANTICS_NOTES } from "../../shared/semantics.js";
 export type Exec = (id: string, params: Params, signal: AbortSignal) => Promise<Row[]>;
@@ -29,6 +31,14 @@ const printable = (s: string): boolean => [...s].every((ch) => { const c = ch.co
 const TypeList = z.string().transform((s) => (s === "" ? [] : s.split(","))).pipe(z.array(z.enum(SEARCHABLE_LABELS)).max(SEARCHABLE_LABELS.length)).transform((a) => SEARCHABLE_LABELS.filter((l) => a.includes(l)));
 export const SearchQuery = z.strictObject({ q: z.string().trim().min(2).max(80).refine(printable, "must be printable characters"), types: TypeList.default([]) });
 export const ExpandQuery = z.strictObject({ id: NodeId, rels: RelList.default([]), dir: z.enum(["any", "out", "in"]).default("any"), offset: int(0, 100000, 0), limit: int(1, LIMITS.expandMax, LIMITS.expandDefault) });
+export const NeighbourhoodQuery = z.strictObject({ id: NodeId, rels: RelList.default([]) });
+/** Group signature: strict grammar (NX-D§3); anything else is a 400. */
+const Signature = z.string().max(160).transform((s, ctx) => {
+  const p = parseSignature(s);
+  if (!p.ok) { ctx.addIssue({ code: "custom", message: p.message }); return z.NEVER; }
+  return { raw: s, signature: p.signature };
+});
+export const GroupQuery = z.strictObject({ id: NodeId, sig: Signature, offset: int(0, 100000, 0), limit: int(1, NEIGHBOURHOOD_LIMITS.groupPageMax, 25) });
 export const PathQuery = z.strictObject({ from: NodeId, to: NodeId });
 export const ConcQuery = z.strictObject({ offset: int(0, 10000, 0), limit: int(1, LIMITS.concentrationMax, 20) });
 export const SiteQuery = z.strictObject({ id: NodeId, limit: int(1, LIMITS.siteLabelersMax, 25) });
@@ -39,6 +49,8 @@ export const NodeQuery = z.strictObject({ path: z.strictObject({ id: NodeId }), 
 export const ROUTES = {
   search: "/api/explore/search",
   expand: "/api/explore/expand",
+  neighbourhood: "/api/explore/neighbourhood",
+  group: "/api/explore/group",
   path: "/api/explore/path",
   concentration: "/api/explore/concentration",
   site: "/api/explore/site",
@@ -58,6 +70,14 @@ const GRAINS = {
   expand: {
     "degree[].count": "stored relationships of this type and stored direction at the centre node, across all stored label versions",
     totalMatching: "stored relationships at the centre node that match the type and direction filters",
+    returned: "relationships returned in this page",
+  },
+  neighbourhood: {
+    "totalRelationships": "stored relationships at the centre node that match the relationship filter, across all stored label versions",
+    "buckets[].count": "stored relationships of this type and stored direction at the centre node to neighbours of this label, narrowed by the bucket's facet, across all stored label versions",
+  },
+  group: {
+    total: "stored relationships in this group (same grain as the summary bucket count)",
     returned: "relationships returned in this page",
   },
   concentration: {
@@ -126,6 +146,28 @@ export function createExploreService(exec: Exec = runTemplate, storeSha256: () =
       // Both the returned edges and the returned degree summary rows count (NX-D§3 expand row).
       const provenance = ctx.rec.provenance({ route: ROUTES.expand, params: { ...a }, storeSha256: storeSha256(), versionScope: "ALL_STORED_VERSIONS", content: returnedRegistrationContent({ edges, degree }), grains: GRAINS.expand });
       return { center, nodes: [...nodes.values()], edges, degree, totalMatching, offset: a.offset, returned: edges.length, truncated: a.offset + edges.length < totalMatching, meta, provenance };
+    },
+    async neighbourhood(a: z.infer<typeof NeighbourhoodQuery>, signal: AbortSignal): Promise<NeighbourhoodSummary> {
+      const ctx = ctxOf(signal);
+      const center = await fetchNode(ctx, a.id);
+      const runT = async (id: ExploreTemplateId, params: Params) => (await run(ctx, id, params)).rows;
+      const id = idNum(a.id);
+      const summary = await summarise(runT, id, a.rels);
+      const ring = await firstRing(runT, id, summary.buckets);
+      // Returned buckets and returned inline relationships decide the registration basis (NX-D§3).
+      const content = returnedRegistrationContent({ edges: ring.inline.flatMap((i) => i.edges), degree: summary.buckets.map((b) => ({ type: b.signature.type })) });
+      const provenance = ctx.rec.provenance({ route: ROUTES.neighbourhood, params: { id: a.id, rels: a.rels }, storeSha256: storeSha256(), versionScope: "ALL_STORED_VERSIONS", content, grains: GRAINS.neighbourhood });
+      return { center, ...summary, firstRing: ring, provenance };
+    },
+    async group(a: z.infer<typeof GroupQuery>, signal: AbortSignal): Promise<GroupPage> {
+      const ctx = ctxOf(signal);
+      await fetchNode(ctx, a.id);
+      const runT = async (id: ExploreTemplateId, params: Params) => (await run(ctx, id, params)).rows;
+      const sig = a.sig.signature;
+      const g = await groupPage(runT, idNum(a.id), sig, a.offset, a.limit);
+      const key = signatureKey(sig);
+      const provenance = ctx.rec.provenance({ route: ROUTES.group, params: { id: a.id, sig: key, offset: a.offset, limit: a.limit }, storeSha256: storeSha256(), versionScope: "ALL_STORED_VERSIONS", content: returnedRegistrationContent({ degree: [{ type: sig.type }] }), grains: GRAINS.group });
+      return { group: key, nodes: g.nodes, edges: g.edges, total: g.total, offset: a.offset, returned: g.edges.length, truncated: a.offset + g.edges.length < g.total, provenance };
     },
     async path(a: z.infer<typeof PathQuery>, signal: AbortSignal): Promise<PathResponse> {
       if (a.from === a.to) throw new ExploreError(400, "SAME_ENTITY", "choose two different entities");

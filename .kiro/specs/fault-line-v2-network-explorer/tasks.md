@@ -66,7 +66,7 @@
   - _Requirements: NX-R1.1–1.7, NX-R2.1, NX-R14.1, V2-R2.2, V2-R3.4, V2-R5.1_
   - _Design: NX-D§2, NX-D§3, NX-D§4_
 
-- [~] NX-T3 Neighbourhood summary, facets, first-ring allocation and group pages (server)
+- [x] NX-T3 Neighbourhood summary, facets, first-ring allocation and group pages (server)
   - **Objective:** Implement the server side of NX-R3, plus the pure `allocateFirstRing()`.
   - **Depends on:** NX-T2.
   - **Scope / files:**

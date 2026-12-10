@@ -3,7 +3,7 @@ import { Hono, type Context } from "hono";
 import { ZodError, type ZodType } from "zod";
 import type { ExploreErrorCode, ExploreIssue } from "../../shared/explore.js";
 import type { Logger } from "../log.js";
-import { ExploreError, createExploreService, ConcQuery, ExpandQuery, NodeQuery, PathQuery, ROUTES, SearchQuery, SiteQuery, TemporalListQuery, TemporalQuery, type ExploreService } from "./service.js";
+import { ExploreError, createExploreService, ConcQuery, ExpandQuery, GroupQuery, NeighbourhoodQuery, NodeQuery, PathQuery, ROUTES, SearchQuery, SiteQuery, TemporalListQuery, TemporalQuery, type ExploreService } from "./service.js";
 /** The code Relate attaches to a statement cut off by the connection's statement timeout (`setStatementTimeout`, 5 s). */
 export const RELATE_TIMEOUT_CODE = "Neo.ClientError.Transaction.TransactionTimedOutClientConfiguration";
 /** Detected from the error's own `code` field, never from its message text. */
@@ -52,6 +52,8 @@ export function exploreRoutes(service: ExploreService = createExploreService(), 
   const query = (c: Context) => readQuery(c);
   app.get("/search", handle(ROUTES.search, SearchQuery, (q, s) => service.search(q, s), query));
   app.get("/expand", handle(ROUTES.expand, ExpandQuery, (q, s) => service.expand(q, s), query));
+  app.get("/neighbourhood", handle(ROUTES.neighbourhood, NeighbourhoodQuery, (q, s) => service.neighbourhood(q, s), query));
+  app.get("/group", handle(ROUTES.group, GroupQuery, (q, s) => service.group(q, s), query));
   app.get("/path", handle(ROUTES.path, PathQuery, (q, s) => service.path(q, s), query));
   app.get("/concentration", handle(ROUTES.concentration, ConcQuery, (q, s) => service.concentration(q, s), query));
   app.get("/site", handle(ROUTES.site, SiteQuery, (q, s) => service.site(q, s), query));
