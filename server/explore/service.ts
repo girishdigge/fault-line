@@ -7,6 +7,8 @@ import { runTemplate, storeInfo } from "../relate/store.js";
 import type { ExploreTemplateId } from "./templates.js";
 import { QueryRecorder, returnedRegistrationContent } from "./provenance.js";
 import { nodeKey, toEdge, toNode } from "./serialize.js";
+import { EXPLORE_NOTES, fillStatement } from "../../shared/explore/statements.js";
+import { SEMANTICS_NOTES } from "../../shared/semantics.js";
 export type Exec = (id: string, params: Params, signal: AbortSignal) => Promise<Row[]>;
 export const LIMITS = { searchPerType: 8, expandMax: 50, expandDefault: 25, concentrationMax: 50, siteLabelersMax: 50, temporalDocsMax: 50, pathMaxHops: 6 } as const;
 /** A request the store answered but that cannot be served: 400 (INVALID_REQUEST, SAME_ENTITY) or 404 (NOT_FOUND). */
@@ -136,7 +138,8 @@ export function createExploreService(exec: Exec = runTemplate, storeSha256: () =
       const edges = row ? (row["rs"] as unknown[]).map(toEdge) : [];
       const provenance = ctx.rec.provenance({ route: ROUTES.path, params: { ...a }, storeSha256: storeSha256(), versionScope: "ALL_STORED_VERSIONS", content: returnedRegistrationContent({ edges }), grains: {} });
       const base = { from, to, maxHops: LIMITS.pathMaxHops, allowedTypes: PATH_RELATIONSHIP_TYPES, meta, provenance };
-      if (!row) return { ...base, found: false, nodes: [], edges: [], note: `No path of at most ${LIMITS.pathMaxHops} stored relationships over the evidence relationship types. This does not show that the entities are unrelated: absence of a stored path is not evidence of absence.` };
+      // FS-14. The hop limit and the traversed types are returned separately (maxHops, allowedTypes).
+      if (!row) return { ...base, found: false, nodes: [], edges: [], note: EXPLORE_NOTES.noStoredPath };
       return { ...base, found: true, nodes: (row["ns"] as unknown[]).map(toNode), edges, note: "One shortest path. Relationships were traversed in either direction, and each edge is shown in its stored direction. Other paths of equal length may exist." };
     },
     async concentration(a: z.infer<typeof ConcQuery>, signal: AbortSignal): Promise<ConcentrationResponse> {
@@ -152,11 +155,8 @@ export function createExploreService(exec: Exec = runTemplate, storeSha256: () =
         grains: { ...CONC_GRAINS },
         rows,
         totalEstablishments, offset: a.offset, truncated: a.offset + ranked.rows.length < totalEstablishments,
-        caveats: [
-          "Counts describe declarations in the packaged snapshot, not production, capacity or inventory.",
-          "A site declared by many labelers is declared-site concentration. It is not a risk score and does not show dependency or supply independence.",
-          "REGISTERED_BY is current registration, not ownership.",
-        ],
+        // MC-R2.3: FS-11, FS-12 and FS-01 (rows carry the current registrant: status level, V2-R2.2).
+        caveats: [EXPLORE_NOTES.concentrationCounts, EXPLORE_NOTES.concentrationNotScore, SEMANTICS_NOTES.registration],
         meta: ranked.meta,
         provenance,
       };
@@ -207,10 +207,11 @@ export function createExploreService(exec: Exec = runTemplate, storeSha256: () =
       const provenance = ctx.rec.provenance({ route: ROUTES.temporal, params: { ...a }, storeSha256: storeSha256(), ...scope, content: returnedRegistrationContent({}), grains: GRAINS.temporal });
       return {
         setid: a.setid, documentKey: nodeKey(Number(rows[0]?.["docId"])), versions, changes,
+        // FS-10 (TE-R5.4) and FS-19 (TE-R2.1, filled with the number of stored versions). The date note is not a catalogue statement.
         caveats: [
           "Publication and effective dates are separate source fields. Neither is a production date.",
-          "A site absent from a later version means that version does not declare it. The data does not say why, and it does not show that production stopped.",
-          "Only the stored versions are compared; intermediate versions may exist outside the packaged snapshot.",
+          EXPLORE_NOTES.temporalDeclarationAbsence,
+          fillStatement(EXPLORE_NOTES.temporalCoverage, { n: versions.length }),
         ],
         meta,
         provenance,

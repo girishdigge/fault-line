@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ENTITY_LABELS, RELATIONSHIP_TYPES, type EntityLabel, type ExploreEdge, type ExploreNode, type RelationshipType, type SearchResponse } from "../../../shared/explore";
 import * as api from "./api";
 import { ExploreCanvas } from "./ExploreCanvas";
+import { FixedStatement } from "./FixedStatement";
 import { collapse, emptyGraph, hide, mergeExpansion, mergePath, moreFor, openEntity, relayout, type GraphState } from "./graph-state";
 import { Inspector } from "./Inspector";
 import type { LayoutMode } from "./layout";
@@ -147,11 +148,11 @@ export function ExplorerView({ openKey, onOpened, active }: { openKey: string | 
                 return (
                   <button key={h.node.key} type="button" role="option" aria-selected={false} data-testid="x-result" onClick={() => void open(h.node)} className="fl-row flex w-full items-center gap-2 px-3 py-2 text-left">
                     <s.icon size={16} color={s.color} aria-hidden />
-                    <span className="min-w-0 flex-1"><span className="block truncate text-xs text-[#e6eef7]">{h.node.title}</span><span className="block truncate text-[10px] text-[#8aa0b5]">{s.name} · {h.node.subtitle} · matched {h.matchedOn}</span></span>
+                    <span className="min-w-0 flex-1"><span className="block truncate text-xs text-[#e6eef7]" data-stored-value>{h.node.title}</span><span className="block truncate text-[10px] text-[#8aa0b5]">{s.name} · {h.node.subtitle} · matched {h.matchedOn}</span></span>
                   </button>
                 );
               })}
-              {results?.truncated ? <p className="border-t border-[#223142] p-2 text-[10px] text-[#f5b84a]">More matches exist than shown (first {results.limitPerType} per entity type). Refine the query.</p> : null}
+              {results?.truncated ? <FixedStatement id="FS-29" className="border-t border-[#223142] p-2 text-[10px] text-[#f5b84a]" /> : null}
             </div>
           ) : null}
         </div>
@@ -231,7 +232,7 @@ export function ExplorerView({ openKey, onOpened, active }: { openKey: string | 
           {nodesAll.length > 0 ? (
             <div className="pointer-events-none absolute left-3 top-3 flex max-w-[70%] flex-col gap-1" data-testid="x-status">
               <span className="pointer-events-auto w-fit rounded border border-[#223142] bg-[#0b1118]/90 px-2 py-1 text-[11px] text-[#b8c7d6]">{shownNodes.length} nodes · {shownEdges.length} relationships shown{hiddenCount > 0 ? ` · ${hiddenCount} hidden by type filter` : ""}{neighbourhood ? " · focus mode" : ""}</span>
-              {partial.length > 0 ? <span className="pointer-events-auto w-fit rounded border border-[#6b5316] bg-[#2a2415]/95 px-2 py-1 text-[11px] text-[#f5b84a]" data-testid="x-partial">Partial graph: {partial.length} expanded {partial.length === 1 ? "node has" : "nodes have"} connections not loaded ({partial.reduce((a, v) => a + v.total - v.loaded, 0)} relationships). Not a complete network.</span> : null}
+              {partial.length > 0 ? <FixedStatement id="FS-17" as="div" values={{ nodes: partial.length, relationships: partial.reduce((a, v) => a + v.total - v.loaded, 0) }} className="pointer-events-auto w-fit rounded border border-[#6b5316] bg-[#2a2415]/95 px-2 py-1 text-[11px] text-[#f5b84a]" testId="x-partial" /> : null}
               {busy ? <span className="pointer-events-auto w-fit rounded border border-[#223142] bg-[#0b1118]/90 px-2 py-1 text-[11px] text-[#2dd4bf]" role="status">{busy}…</span> : null}
               {pathFrom ? <span className="pointer-events-auto flex w-fit items-center gap-2 rounded border border-[#6b5316] bg-[#2a2415]/95 px-2 py-1 text-[11px] text-[#f5b84a]" data-testid="x-path-banner">Path start: {g.nodes[pathFrom]?.title ?? pathFrom}. Select another entity, then “Find path”.<button type="button" className="underline" onClick={() => setPathFrom(null)}>Cancel</button></span> : null}
             </div>

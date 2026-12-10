@@ -22,7 +22,7 @@ const NodeCard = memo(function NodeCard({ data }: NodeProps<Node<ND, "ent">>) {
       <Icon size={18} color={s.color} aria-hidden className="shrink-0" />
       <span className="min-w-0 flex-1">
         <span className="block text-[9px] font-semibold uppercase tracking-wider" style={{ color: s.color }}>{s.name}</span>
-        <span className="block truncate text-[12px] font-medium leading-tight text-[#e6eef7]" title={data.n.title}>{data.n.title}</span>
+        <span className="block truncate text-[12px] font-medium leading-tight text-[#e6eef7]" title={data.n.title} data-stored-value>{data.n.title}</span>
         <span className="block truncate text-[10px] leading-tight text-[#8aa0b5]" title={data.n.subtitle}>{data.n.subtitle}</span>
       </span>
       {data.more !== null && data.more > 0 ? <span title={`${data.more} more connected elements not shown`} className="shrink-0 rounded bg-[#2a2415] px-1 text-[10px] font-semibold text-[#f5b84a]">+{data.more}</span> : null}

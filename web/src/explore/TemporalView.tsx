@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import type { TemporalDocumentRow, TemporalResponse } from "../../../shared/explore";
 import * as api from "./api";
+import { FixedStatement, StatementText } from "./FixedStatement";
 const day = (s: string | null): number | null => (s ? Date.parse(`${s}T00:00:00Z`) : null);
 function Timeline({ t }: { t: TemporalResponse }) {
   const pubs = t.versions.map((v) => day(v.published)).filter((d): d is number => d !== null);
@@ -45,7 +46,7 @@ export function TemporalView({ onOpen }: { onOpen: (key: string) => void }) {
     <div className="fl-dark grid h-full min-h-0 grid-cols-[20rem_minmax(0,1fr)] max-[1100px]:grid-cols-[14rem_minmax(0,1fr)]" data-testid="temporal">
       <aside className="min-h-0 overflow-y-auto border-r border-[#223142] p-3" aria-label="Label documents with more than one stored version">
         <h2 className="fl-h">Documents with two stored versions</h2>
-        <ul className="flex flex-col gap-1">{docs.map((d) => <li key={d.setid}><button type="button" data-active={setid === d.setid} onClick={() => setSetid(d.setid)} className="fl-btn h-auto w-full flex-col items-start py-1.5 text-left" data-testid="x-doc"><span className="text-xs text-[#e6eef7]">{d.product ?? "Unnamed product"}</span><span className="text-[10px] text-[#8aa0b5]">{d.labeler ?? "labeler unavailable"} · {d.setid.slice(0, 8)}…</span></button></li>)}</ul>
+        <ul className="flex flex-col gap-1">{docs.map((d) => <li key={d.setid}><button type="button" data-active={setid === d.setid} onClick={() => setSetid(d.setid)} className="fl-btn h-auto w-full flex-col items-start py-1.5 text-left" data-testid="x-doc"><span className="text-xs text-[#e6eef7]" data-stored-value={d.product !== null ? "" : undefined}>{d.product ?? "Unnamed product"}</span><span className="text-[10px] text-[#8aa0b5]">{d.labeler ?? "labeler unavailable"} · {d.setid.slice(0, 8)}…</span></button></li>)}</ul>
       </aside>
       <div className="min-h-0 overflow-y-auto p-4">
         <h2 className="text-lg font-semibold text-[#e6eef7]">Label versions and declared manufacturing sites</h2>
@@ -58,23 +59,23 @@ export function TemporalView({ onOpen }: { onOpen: (key: string) => void }) {
               {t.versions.map((v) => (
                 <section key={v.key} className="rounded border border-[#223142] p-3" data-testid="x-version">
                   <h3 className="text-sm font-semibold text-[#e6eef7]">Version {v.version}{v.isCurrent ? " · current" : ""}</h3>
-                  <dl className="mt-1 grid grid-cols-[6rem_1fr] gap-y-0.5 text-[11px]"><dt className="text-[#8aa0b5]">Published</dt><dd>{v.published ?? "not stored"}</dd><dt className="text-[#8aa0b5]">Effective</dt><dd>{v.effective ?? "not stored"}</dd><dt className="text-[#8aa0b5]">Labeler</dt><dd>{v.labeler ?? "not stored"}</dd></dl>
+                  <dl className="mt-1 grid grid-cols-[6rem_1fr] gap-y-0.5 text-[11px]"><dt className="text-[#8aa0b5]">Published</dt><dd>{v.published ?? "not stored"}</dd><dt className="text-[#8aa0b5]">Effective</dt><dd>{v.effective ?? "not stored"}</dd><dt className="text-[#8aa0b5]">Labeler</dt><dd data-stored-value={v.labeler !== null ? "" : undefined}>{v.labeler ?? "not stored"}</dd></dl>
                   <h4 className="fl-h mt-3">Declared manufacture sites ({v.sites.length})</h4>
-                  {v.sites.length === 0 ? <p className="text-[11px] text-[#8aa0b5]">This version declares no manufacture site in the store.</p> : <ul className="flex flex-col gap-1">{v.sites.map((s) => <li key={s.key}><button type="button" className="text-left text-xs text-[#e6eef7] hover:underline" onClick={() => onOpen(s.key)}>{s.name}</button><span className="block text-[10px] text-[#8aa0b5]">DUNS {s.duns} · {s.productNdcs} product NDCs</span></li>)}</ul>}
+                  {v.sites.length === 0 ? <p className="text-[11px] text-[#8aa0b5]">This version declares no manufacture site in the store.</p> : <ul className="flex flex-col gap-1">{v.sites.map((s) => <li key={s.key}><button type="button" className="text-left text-xs text-[#e6eef7] hover:underline" data-stored-value onClick={() => onOpen(s.key)}>{s.name}</button><span className="block text-[10px] text-[#8aa0b5]">DUNS {s.duns} · {s.productNdcs} product NDCs</span></li>)}</ul>}
                   <button type="button" className="fl-btn mt-3" onClick={() => onOpen(v.key)}>Open version in graph</button>
                 </section>
               ))}
             </div>
             <section className="mt-4 max-w-4xl rounded border border-[#223142] p-3" data-testid="x-changes">
               <h3 className="text-sm font-semibold text-[#e6eef7]">Declaration differences (first stored version to last)</h3>
-              {t.versions.length < 2 ? <p className="mt-1 text-xs text-[#8aa0b5]">Only one version is stored, so no comparison is possible.</p> : (
+              {t.versions.length < 2 ? <FixedStatement id="FS-20" className="mt-1 text-xs text-[#8aa0b5]" /> : (
                 <ul className="mt-2 space-y-1 text-xs">
                   <li><span className="text-[#2dd4bf]">Declared in the later version only:</span> {t.changes.appearedInLater.length ? t.changes.appearedInLater.map(name).join("; ") : "none"}</li>
                   <li><span className="text-[#f5b84a]">Declared in the earlier version, not the later:</span> {t.changes.absentFromLater.length ? t.changes.absentFromLater.map(name).join("; ") : "none"}</li>
                   <li><span className="text-[#9fb3c8]">Declared in both:</span> {t.changes.unchanged.length ? t.changes.unchanged.map(name).join("; ") : "none"}</li>
                 </ul>
               )}
-              <ul className="mt-3 list-disc pl-4 text-[11px] text-[#8aa0b5]">{t.caveats.map((c) => <li key={c}>{c}</li>)}</ul>
+              <ul className="mt-3 list-disc pl-4 text-[11px] text-[#8aa0b5]">{t.caveats.map((c) => <StatementText key={c} as="li" text={c} />)}</ul>
             </section>
           </>
         )}

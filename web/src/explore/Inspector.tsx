@@ -1,8 +1,8 @@
 // Inspector: stored properties, identity, direction, semantics, provenance and caveats for the selected node or edge.
 import { useEffect, useState } from "react";
 import { RELATIONSHIP_MEANING, type DegreeEntry, type EntityLabel, type ExploreEdge, type ExploreNode, type PathResponse } from "../../../shared/explore";
-import { SEMANTICS_NOTES } from "../../../shared/semantics";
 import * as api from "./api";
+import { FixedStatement, StatementText } from "./FixedStatement";
 import { NODE_STYLE } from "./visual";
 const EXPECTED: Record<EntityLabel, string[]> = {
   Establishment: ["duns_s", "fei", "decrs_name", "declared_name", "address", "country", "identity_basis"],
@@ -28,7 +28,7 @@ function PropertyTable({ label, props }: { label: EntityLabel; props: Record<str
         return (
           <div key={k} className="contents">
             <dt className="truncate text-[#8aa0b5]" title={k}>{DATE_KEYS[k] ?? k}</dt>
-            <dd className="break-words text-[#dbe7f3]" data-prop={k}>
+            <dd className="break-words text-[#dbe7f3]" data-prop={k} data-stored-value={has && v !== null ? "" : undefined}>
               {!has ? <em className="text-[#6f8499]" title="This property is not stored on this entity.">not stored</em> : v === null ? <em className="text-[#f5b84a]" title="The store holds an explicit null.">null</em> : typeof v === "object" ? JSON.stringify(v) : String(v)}
             </dd>
           </div>
@@ -57,8 +57,8 @@ function PathPanel({ path, onSelectEdge, onClearPath }: { path: PathResponse; on
                 return (
                   <li key={e.key}>
                     <button type="button" onClick={() => onSelectEdge(e.key)} className="fl-row w-full rounded border border-[#223142] p-2 text-left text-[11px]" data-testid="x-path-step">
-                      <span className="text-[#8aa0b5]">{i + 1}.</span> <span className="text-[#dbe7f3]">{a?.title}</span> <span className="font-mono text-[#2dd4bf]">–{e.type}→</span> <span className="text-[#dbe7f3]">{b?.title}</span>
-                      <span className="mt-1 block text-[10px] text-[#8aa0b5]">{e.meaning}</span>
+                      <span className="text-[#8aa0b5]">{i + 1}.</span> <span className="text-[#dbe7f3]" data-stored-value>{a?.title}</span> <span className="font-mono text-[#2dd4bf]">–{e.type}→</span> <span className="text-[#dbe7f3]" data-stored-value>{b?.title}</span>
+                      <StatementText as="span" text={e.meaning} className="mt-1 block text-[10px] text-[#8aa0b5]" />
                     </button>
                   </li>
                 );
@@ -66,7 +66,7 @@ function PathPanel({ path, onSelectEdge, onClearPath }: { path: PathResponse; on
             </ol>
           </>
         ) : <p className="text-xs text-[#f5b84a]" data-testid="x-path-none">{path.from.title} and {path.to.title}: no connecting path found.</p>}
-        <p className="mt-2 text-[10px] leading-snug text-[#8aa0b5]">{path.note}</p>
+        <StatementText text={path.note} className="mt-2 text-[10px] leading-snug text-[#8aa0b5]" />
         <p className="mt-1 text-[10px] leading-snug text-[#8aa0b5]">Traversal limited to {path.maxHops} hops over: {path.allowedTypes.join(", ")}.</p>
         <button type="button" className="fl-btn mt-2" onClick={onClearPath}>Clear path highlight</button>
       </div>
@@ -92,8 +92,8 @@ export function Inspector(p: InspectorProps) {
         <Sect title="Relationship">
           <p className="font-mono text-sm text-[#2dd4bf]">{e.type}</p>
           <p className="mt-2 text-xs text-[#dbe7f3]" data-testid="x-edge-direction">Stored direction: <button type="button" className="underline" onClick={() => a && p.onSelectNode(a.key)}>{a?.title ?? e.source}</button> → <button type="button" className="underline" onClick={() => b && p.onSelectNode(b.key)}>{b?.title ?? e.target}</button></p>
-          <p className="mt-2 text-xs text-[#b8c7d6]">{RELATIONSHIP_MEANING[e.type]}</p>
-          {e.type === "REGISTERED_BY" ? <p className="mt-2 rounded border border-[#6b5316] bg-[#2a2415] p-2 text-[11px] text-[#f5b84a]">{SEMANTICS_NOTES.registration}.</p> : null}
+          <StatementText text={RELATIONSHIP_MEANING[e.type]} className="mt-2 text-xs text-[#b8c7d6]" />
+          {e.type === "REGISTERED_BY" ? <FixedStatement id="FS-01" className="mt-2 rounded border border-[#6b5316] bg-[#2a2415] p-2 text-[11px] text-[#f5b84a]" /> : null}
         </Sect>
         <Sect title="Identity and provenance">
           <dl className="grid grid-cols-[7.5rem_1fr] gap-x-2 gap-y-1 text-xs"><dt className="text-[#8aa0b5]">Element</dt><dd className="font-mono">{e.key}</dd><dt className="text-[#8aa0b5]">Start</dt><dd className="font-mono">{e.source}</dd><dt className="text-[#8aa0b5]">End</dt><dd className="font-mono">{e.target}</dd></dl>
@@ -108,7 +108,7 @@ export function Inspector(p: InspectorProps) {
     return (
       <div data-testid="x-inspector-empty">
         <Sect title="Inspector"><p className="text-xs text-[#8aa0b5]">Select a node or a relationship to read its stored properties, direction, meaning and provenance. Double-click a node to expand its neighbourhood.</p></Sect>
-        <Sect title="What this graph can show"><p className="text-xs text-[#8aa0b5]">Declared relationships in public label and registration data. It does not show production, capacity, inventory, ownership or supply independence.</p></Sect>
+        <Sect title="What this graph can show"><p className="text-xs text-[#8aa0b5]">Declared relationships in public label and registration data.</p><FixedStatement id="FS-22" className="mt-1 text-xs text-[#8aa0b5]" /></Sect>
         {pathPanel}
       </div>
     );
@@ -119,7 +119,7 @@ export function Inspector(p: InspectorProps) {
   return (
     <div data-testid="x-node-inspector">
       <Sect title={s.name}>
-        <div className="flex items-start gap-2"><s.icon size={20} color={s.color} aria-hidden className="mt-0.5 shrink-0" /><div className="min-w-0"><p className="break-words text-sm font-semibold text-[#e6eef7]" data-testid="x-selected-title">{n.title}</p><p className="text-[11px] text-[#8aa0b5]">{n.subtitle}</p></div></div>
+        <div className="flex items-start gap-2"><s.icon size={20} color={s.color} aria-hidden className="mt-0.5 shrink-0" /><div className="min-w-0"><p className="break-words text-sm font-semibold text-[#e6eef7]" data-testid="x-selected-title" data-stored-value>{n.title}</p><p className="text-[11px] text-[#8aa0b5]">{n.subtitle}</p></div></div>
         <p className="mt-2 text-[10px] text-[#6f8499]">Store element <span className="font-mono">{n.key}</span></p>
         <div className="mt-3 flex flex-wrap gap-1">
           <button type="button" className="fl-btn" onClick={() => p.onExpand(n.key)} data-testid="x-expand" disabled={remaining === 0}>{p.loaded ? (remaining === 0 ? "All loaded" : `Load next (${remaining} more)`) : "Expand neighbours"}</button>
@@ -128,7 +128,7 @@ export function Inspector(p: InspectorProps) {
           {p.pathFrom && p.pathFrom !== n.key ? <button type="button" className="fl-btn" data-active onClick={() => p.onFindPath(n.key)} data-testid="x-find-path">Find path from {p.nodes[p.pathFrom]?.title ?? "start"}</button> : <button type="button" className="fl-btn" onClick={() => p.onSetPathStart(n.key)} data-testid="x-path-start">Start path here</button>}
         </div>
       </Sect>
-      {n.label === "Establishment" ? <Sect title="Reading this entity"><p className="text-[11px] text-[#f5b84a]">{SEMANTICS_NOTES.registration}. A declaration at this site is not proof of active production.</p></Sect> : null}
+      {n.label === "Establishment" ? <Sect title="Reading this entity"><FixedStatement id="FS-01" className="text-[11px] text-[#f5b84a]" /><FixedStatement id="FS-27" className="text-[11px] text-[#f5b84a]" /></Sect> : null}
       <Sect title="Stored properties"><PropertyTable label={n.label} props={n.properties} /><p className="mt-2 text-[10px] text-[#6f8499]">“not stored” means the property does not exist on this entity. “null” means the store holds an explicit null.</p></Sect>
       <Sect title="Connections in the store">
         {degree === null ? <p className="text-xs text-[#8aa0b5]">Counting…</p> : degree.length === 0 ? <p className="text-xs text-[#8aa0b5]">No relationships.</p> : (
