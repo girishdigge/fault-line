@@ -83,7 +83,7 @@
   - _Requirements: DS-R1.2, V2-R1.1, V2-R1.8_
   - _Design: DS-D§4_
 
-- [ ] DS-T5 Graph node grammar and level of detail
+- [x] DS-T5 Graph node grammar and level of detail
   - **Objective:** Node components for the 10 entity types plus the group node, with card, pill and dot levels of detail (LOD).
   - **Depends on:** DS-T1, NX-T1.
   - **Scope / files:** `web/src/explore/canvas/nodes/*.tsx` and `web/src/explore/canvas/lod.ts`.

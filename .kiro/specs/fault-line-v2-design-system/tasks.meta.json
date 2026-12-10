@@ -58,6 +58,23 @@
         "chatSessionId": "sess_4a7ad5f8-1a1e-49bc-8a89-3e46cc773a21",
         "timestamp": 1796911688909
       }
+    ],
+    "DS-T5 Graph node grammar and level of detail": [
+      {
+        "executionId": "b6e8afda-4c5f-44ec-8fd4-639b6d3fa634",
+        "chatSessionId": "sess_6cb7dfb1-cc89-417b-af40-ee5e356a2ae8",
+        "timestamp": 1796920652297
+      },
+      {
+        "executionId": "cd12ca45-4901-494e-a762-068bb16c7917",
+        "chatSessionId": "sess_6cb7dfb1-cc89-417b-af40-ee5e356a2ae8",
+        "timestamp": 1796921054604
+      },
+      {
+        "executionId": "cd12ca45-4901-494e-a762-068bb16c7917",
+        "chatSessionId": "sess_6cb7dfb1-cc89-417b-af40-ee5e356a2ae8",
+        "timestamp": 1796921622250
+      }
     ]
   }
 }

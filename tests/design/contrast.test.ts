@@ -129,7 +129,7 @@ describe("DS-R1.4 boundary contrast >= 3:1 on surface-0 (owner ruling)", () => {
     expect(rule(css, ".fl-dark .react-flow__controls-button")).toMatch(/border-color:\s*var\(--border-interactive\)/);
     expect(read("web/src/explore/TemporalView.tsx")).toMatch(/<line[^>]*className="stroke-\(--border-interactive\)"/);
     const canvas = read("web/src/explore/ExploreCanvas.tsx");
-    expect(canvas).toMatch(/:\s*GRAPH_COLOR\.idle;/); // node border colour
+    expect(read("web/src/explore/canvas/nodes/Frame.tsx")).toMatch(/:\s*GRAPH_COLOR\.idle;/); // node border colour (moved with the node components, DS-T5)
     expect(canvas).toMatch(/borderColor: data\.selected \? GRAPH_COLOR\.selected : GRAPH_COLOR\.idle/); // edge label
     expect(canvas).toMatch(/border: `1px solid \$\{GRAPH_COLOR\.idle\}`/); // MiniMap
   });
