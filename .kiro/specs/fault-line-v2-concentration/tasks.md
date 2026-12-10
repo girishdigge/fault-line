@@ -17,7 +17,7 @@
   - **Acceptance:**
     - (a) Every MC-D§7 data assertion passes against the real store.
     - (b) Registrant status is computed from the `REGISTERED_BY` relationship plus `identity_basis`, never from a null name.
-    - (c) Every response carries the full `Provenance` with `versionScope = CURRENT`, `registrationBasis = DECRS_2026_12_04`, grains, and `evidenceCategory = DERIVED_GRAPH_RESULT` (subtype `AGGREGATE`; `PATH` for evidence rows).
+    - (c) Every response carries the full `Provenance` with `versionScope = CURRENT`, `registrationBasis` per the V2-D§6 rule (`DECRS_2026_12_04` for sites, site, shared and registrant-classes; `NOT_INCLUDED` for site/evidence, matrix and multisite), grains, and `evidenceCategory = DERIVED_GRAPH_RESULT` (subtype `AGGREGATE`; `PATH` for evidence rows).
     - (d) Totals come from count templates.
     - (e) Server cache keys include the store hash (unit test with two hashes).
     - (f) A registrant filter value of `none` is rejected with 400.
@@ -96,7 +96,7 @@
   - **Scope / files:** `web/src/concentration/{MultiSiteTab,RegistrantClasses}.tsx`.
   - **Acceptance:**
     - (a) The total is 253 at a minimum of 2 sites, and FS-03 is shown.
-    - (b) The registrant-class summary shows 41 / 39 / 5 / 0 with the fixed state names, FS-02 and FS-25.
+    - (b) The registrant-class summary shows 41 / 39 / 5 / 0 with the fixed state names, FS-01, FS-02 and FS-25, and FS-23 / FS-24 on the `NOT_IN_CURRENT_DECRS` / `UNRESOLVED` classes.
     - (c) Each class links to the ranking filtered to that class, and the filtered totals match the summary.
   - **Tests:** `tests/e2e/concentration-multisite.spec.ts`.
   - **Completion evidence:** test output.
@@ -132,7 +132,7 @@
     7. 253 multi-site products, shown with FS-03.
     8. The CSV header has full provenance, and the values equal the API.
     9. No composite score appears, and the wording test passes.
-    10. Every response has `versionScope = CURRENT`.
+    10. Every response has `versionScope = CURRENT`, and `registrationBasis` follows the V2-D§6 rule per route.
     11. V2-R5.2 is measured for every MC route.
     12. G1–G4 are unchanged.
     13. The store hash is unchanged.

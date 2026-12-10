@@ -44,10 +44,12 @@ The vNext files are refactored into this layout, not duplicated: `ExplorerView.t
 // Provenance, VersionScope, RegistrationBasis, ApiError: parent V2-D§6 (shared/explore/provenance.ts).
 
 // search
-interface RelationshipPreview { type: RelationshipType; direction: "in" | "out"; neighbour: EntityLabel; count: number; meaning: string /* RELATIONSHIP_MEANING[type] */ }
-type PreviewState = { status: "ok"; scope: "ALL_STORED_VERSIONS"; total: number; top: RelationshipPreview[] /* ≤ 4, by count desc */ } | { status: "unavailable" };
+interface RelationshipPreview { type: RelationshipType; direction: "in" | "out"; neighbour: EntityLabel; count: number; meaning: string /* RELATIONSHIP_MEANING[type]; for REGISTERED_BY this is FS-05 */; statementIds: string[] /* ["FS-05", "FS-25"] when type = REGISTERED_BY, otherwise [] */ }
+type PreviewState =
+  | { status: "ok"; scope: "ALL_STORED_VERSIONS"; total: number; rows: RelationshipPreview[] /* every (type, direction, neighbour) bucket of the hit: at most 6 under the stored schema, measured maximum 5; no top-N cut */; includesRegistration: boolean /* rows.some(r => r.type === "REGISTERED_BY") */ }
+  | { status: "unavailable"; statementId: "FS-30" } /* no rows, no counts, no registration statements; never implies registration data was retrieved */;
 interface SearchHit { node: ExploreNode; matchedOn: "DUNS" | "FEI" | "NDC" | "NDC prefix" | "package NDC" | "set ID" | "label-version ID" | "event ID" | "name" | "address"; preview: PreviewState }
-interface SearchResponse { query: string; detected: "DUNS" | "FEI" | "NDC" | "PACKAGE_NDC" | "SET_ID" | "LVID" | "TEXT"; groups: { label: EntityLabel; hits: SearchHit[] /* ≤ 8 */; moreAvailable: boolean /* sentinel row present; never a number */ }[]; provenance: Provenance /* template: [search templates…, preview templates…] */ }
+interface SearchResponse { query: string; detected: "DUNS" | "FEI" | "NDC" | "PACKAGE_NDC" | "SET_ID" | "LVID" | "TEXT"; groups: { label: EntityLabel; hits: SearchHit[] /* ≤ 8 */; moreAvailable: boolean /* sentinel row present; never a number */ }[]; provenance: Provenance /* template: the search templates and the preview templates whose results are included (a failed preview template is not listed); registrationBasis: DECRS_2026_12_04 iff some hit has preview.status = "ok" && preview.includesRegistration, else NOT_INCLUDED (V2-D§6 rule) */ }
 
 // neighbourhood
 type Facet = { kind: "operation"; value: Operation } | { kind: "operation+labeler"; operation: Operation; labeler: string | null /* nKey, or null = labeler not stored */ } | { kind: "current"; value: boolean };
@@ -69,20 +71,20 @@ interface PathResponse { from: ExploreNode; to: ExploreNode; mode: PathMode; all
 ## NX-D§3 Routes
 | Route | Validation | Templates | Bounds | Scope / registration basis |
 |---|---|---|---|---|
-| `GET /api/explore/search?q&types` | `q`: 2–80 printable characters; `types` ⊂ searchable labels | `nx_search_<label>` (one per label, plus an identifier fast path) and `nx_preview_<label>` (one batched preview per label with hits) | 8 hits per type + 1 sentinel; preview `$ids` ≤ 8 per query | `ALL_STORED_VERSIONS` / `NOT_INCLUDED` |
-| `GET /api/explore/node/:key` | `^n\d{1,9}$` | `ex_node` (existing) + `nx_summary_generic` | 1 | `NOT_APPLICABLE` / `DECRS_2026_12_04` for establishments |
-| `GET /api/explore/edge/:key` | `^r\d{1,9}$` | `nx_edge` | 1 | `NOT_APPLICABLE` / `DECRS_2026_12_04` for REGISTERED_BY |
-| `GET /api/explore/neighbourhood?id&rels` | key; `rels` ⊂ RelationshipType | `nx_summary_generic` + the facet template for the node label + `nx_group_*` pages for inline buckets | ≤ 40 buckets (+1 sentinel); first ring ≤ 24 visual node elements | `ALL_STORED_VERSIONS` / `DECRS_2026_12_04` when REGISTERED_BY is present |
-| `GET /api/explore/group?id&sig&offset&limit` | key; `sig` parsed by a strict grammar into GroupSignature (enums only); limit 1–50 | `nx_group_generic` or `nx_group_<facet>` + a count template | ≤ 50 per page | `ALL_STORED_VERSIONS` / as above |
-| `GET /api/explore/path?from&to&mode` | keys differ; mode enum | `nx_path_manufacturing`, `nx_path_declaration`, `nx_path_evidence` | ≤ 3 paths (+1 sentinel); ≤ 6 hops | `ALL_STORED_VERSIONS` / `DECRS_2026_12_04` when a REGISTERED_BY step is present |
-| `GET /api/explore/expand` (vNext) | kept until NX-T4 replaces its consumers, then removed with its tests updated in the same task (Q-08) | `ex_expand` | 50 | `ALL_STORED_VERSIONS` |
+| `GET /api/explore/search?q&types` | `q`: 2–80 printable characters; `types` ⊂ searchable labels | `nx_search_<label>` (one per label, plus an identifier fast path) and `nx_preview_<label>` (one batched preview per label with hits) | 8 hits per type + 1 sentinel; preview `$ids` ≤ 8 per query; ≤ 48 preview rows per query | `ALL_STORED_VERSIONS` / `DECRS_2026_12_04` iff a returned `ok` preview contains a `REGISTERED_BY` row, else `NOT_INCLUDED`; unavailable previews contribute nothing |
+| `GET /api/explore/node/:key` | `^n\d{1,9}$` | `ex_node` (existing) + `nx_summary_generic` | 1 | `NOT_APPLICABLE` / `DECRS_2026_12_04` iff the returned summary contains a `REGISTERED_BY` row, else `NOT_INCLUDED` |
+| `GET /api/explore/edge/:key` | `^r\d{1,9}$` | `nx_edge` | 1 | `NOT_APPLICABLE` / `DECRS_2026_12_04` iff the edge is `REGISTERED_BY`, else `NOT_INCLUDED` |
+| `GET /api/explore/neighbourhood?id&rels` | key; `rels` ⊂ RelationshipType | `nx_summary_generic` + the facet template for the node label + `nx_group_*` pages for inline buckets | ≤ 40 buckets (+1 sentinel); first ring ≤ 24 visual node elements | `ALL_STORED_VERSIONS` / `DECRS_2026_12_04` iff a returned bucket or inline edge is `REGISTERED_BY`, else `NOT_INCLUDED` |
+| `GET /api/explore/group?id&sig&offset&limit` | key; `sig` parsed by a strict grammar into GroupSignature (enums only); limit 1–50 | `nx_group_generic` or `nx_group_<facet>` + a count template | ≤ 50 per page | `ALL_STORED_VERSIONS` / `DECRS_2026_12_04` iff the group's relationship type is `REGISTERED_BY`, else `NOT_INCLUDED` |
+| `GET /api/explore/path?from&to&mode` | keys differ; mode enum | `nx_path_manufacturing`, `nx_path_declaration`, `nx_path_evidence` | ≤ 3 paths (+1 sentinel); ≤ 6 hops | `ALL_STORED_VERSIONS` / `DECRS_2026_12_04` iff a returned path step is `REGISTERED_BY`, else `NOT_INCLUDED` |
+| `GET /api/explore/expand` (vNext) | kept until NX-T4 replaces its consumers, then removed with its tests updated in the same task (Q-08) | `ex_expand` | 50 | `ALL_STORED_VERSIONS` / `DECRS_2026_12_04` iff the returned edges **or** returned degree-summary rows contain `REGISTERED_BY`; otherwise `NOT_INCLUDED` (computed by the shared `registrationBasisFor()` rule in V2-D§6). A relationship-filtered response can therefore carry the DECRS basis without any `REGISTERED_BY` edge: `expand?id=n898&rels=AT&limit=5` returns only `AT` edges, but its degree summary includes a `REGISTERED_BY` row (V2-T0.2 g) |
 
 **Signature grammar:** `t=<TYPE>;d=<in|out>;l=<Label>[;op=<operation-slug>][;lab=<nKey|none>][;cur=<0|1>]`. An unknown token or any value outside its enum gives 400.
 
 **Preview performance:** a batched preview over 8 hub establishments (including Hospira, 960 relationships, and North Cove, 878) took a 13 ms median. Eight products took 1 ms. An ingredient plus two label-version hubs took 6 ms. Source: correction-pass probe, recorded in the correction report. A search response therefore makes at most 2 queries per returned entity type (search + preview), and at most 14 in total.
 
 ## NX-D§4 Templates (validated read-only on the packaged store; `research/fault-line-v2/_audit/probe-templates.log` and the correction report)
-- **`nx_preview_<label>`:** `MATCH (n:<Label>) WHERE id(n) IN $ids MATCH (n)-[r]-(m) RETURN id(n) AS id, type(r) AS t, id(startNode(r))=id(n) AS out, labels(m)[0] AS l, count(*) AS c ORDER BY id, c DESC`. `$ids` holds the hit keys returned by the same request (≤ 8). On executor failure, every hit of that type gets `preview: { status: "unavailable" }`.
+- **`nx_preview_<label>`:** `MATCH (n:<Label>) WHERE id(n) IN $ids MATCH (n)-[r]-(m) RETURN id(n) AS id, type(r) AS t, id(startNode(r))=id(n) AS out, labels(m)[0] AS l, count(*) AS c ORDER BY id, c DESC LIMIT 48`. `$ids` holds the hit keys returned by the same request (≤ 8). Under the stored schema a node has at most 6 buckets (LabelVersion; measured maximum 5), so 48 rows cover every bucket of 8 hits. On executor failure, every hit of that type gets `preview: { status: "unavailable", statementId: "FS-30" }`, and that type contributes nothing to `registrationBasis`. `REGISTERED_BY` rows occur only on Establishment (out) and Organization (in) hits, because the 408 stored `REGISTERED_BY` relationships all run Establishment → Organization.
 - **`nx_summary_generic`:** `MATCH (n) WHERE id(n)=$id MATCH (n)-[r]-(m) WHERE size($rels)=0 OR type(r) IN $rels RETURN type(r) AS t, id(startNode(r))=id(n) AS out, labels(m)[0] AS l, count(*) AS c ORDER BY c DESC LIMIT 41`.
 - **`nx_summary_est_at`** (Establishment ← AT, facet operation+labeler): `MATCH (e) WHERE id(e)=$id MATCH (e)<-[:AT]-(d:Declaration)<-[:DECLARES]-(lv:LabelVersion) OPTIONAL MATCH (lv)-[:LABELED_BY]->(o:Organization) RETURN d.operation AS op, id(o) AS oid, o.name AS labeler, count(DISTINCT d) AS c ORDER BY c DESC LIMIT 41`.
   - North Cove: 7 buckets whose counts sum to its 876 AT relationships.
@@ -105,7 +107,7 @@ For each path, compute each step's category (declaration / label / registration 
 6. Otherwise `GENERAL_CONNECTIVITY`.
 
 **Statements per step:**
-- REGISTERED_BY: FS-01 and FS-25.
+- REGISTERED_BY: FS-05 and FS-25 (relationship level, V2-R2.2).
 - AFFECTED: FS-13.
 - A declaration whose operation is not manufacture: FS-15, with the operation filled in.
 
@@ -187,7 +189,7 @@ interface GraphModel {
 
 ## NX-D§10 Inspector
 - **PropertyTable** keeps the existing behaviour ("not stored" versus null) and adds date-meaning labels and the evidence-category label.
-- **ProvenanceBlock** shows `firstSeen`: route, templates, parameters, requestedAt, ms, version scope, registration basis and store-hash prefix. It also lists "Also reached via" (groups, paths).
+- **ProvenanceBlock** shows `firstSeen`: route, templates, parameters, requestedAt, ms, version scope, registration basis and store-hash prefix. Registration statements follow V2-R2.2: the degree row for `REGISTERED_BY` and the REGISTERED_BY edge inspector show FS-05 and FS-25. FS-01 is reserved for status-level registrant content, which the Explorer does not show. It also lists "Also reached via" (groups, paths).
 - **Edge inspector** resolves endpoint evidence fields from the loaded endpoint nodes (`Declaration.location`, `decl_s`).
 - **Degree table** comes from one cached `node/:key` call. This replaces the vNext three-query `expand(limit=1)` call (F-14).
 
@@ -217,6 +219,10 @@ interface GraphModel {
     - each returned entity type causes at most 2 executor calls (a counting wrapper around the executor);
     - previews of the 8 hub establishments match the batched counts (North Cove AT ← 876, REGISTERED_BY → 1, AFFECTED ← 1);
     - an executor failure in the preview template gives `status: "unavailable"` for that type;
+    - registration basis: `q=059140764` returns North Cove (n898) with an `ok` preview containing `REGISTERED_BY → 1`, so `registrationBasis = DECRS_2026_12_04`, `includesRegistration = true`, and that row carries `statementIds = ["FS-05", "FS-25"]`;
+    - `q=0338-0049` returns one product whose preview has 4 rows and no `REGISTERED_BY` row, so `registrationBasis = NOT_INCLUDED` and no row carries FS-05 or FS-25;
+    - `q=059140764` with the Establishment preview template failing (injected) returns `status: "unavailable"`, `registrationBasis = NOT_INCLUDED`, and the failed preview template is not listed in `provenance.template`;
+    - `q=fenwal` with the Establishment preview failing but the Organization preview succeeding (Fenwal, Inc. n47 has `REGISTERED_BY ← 2`) returns `registrationBasis = DECRS_2026_12_04`, because registration information was returned for the organization hit;
     - `moreAvailable` is boolean and no numeric "more" count exists.
   - Neighbourhood: the first-ring expectations of NX-D§6.3 for n898, n889, n950, n888 and n1146.
   - Group pages: the Baxter manufacture group pages reach 165 unique declarations, with no duplicates.
@@ -227,6 +233,7 @@ interface GraphModel {
   - Every path response has `evidenceCategory: "DERIVED_GRAPH_RESULT"` and `versionScope: "ALL_STORED_VERSIONS"`.
   - No route accepts unknown parameters, or relationship types outside the enum.
 - **UI (real store, via `tests/e2e/stack.ts`):**
+  - search registration statements: the North Cove hit (`q=059140764`) shows FS-05 and FS-25 beside its `REGISTERED_BY → 1` preview row; the product hit (`q=0338-0049`) shows neither; with the preview route mocked to fail, the hit shows FS-30 only, no counts and no FS-05 or FS-25;
   - search → open → grouped first ring (North Cove: 14 visual nodes / 13 visual edges, with the four counts shown separately);
   - Apotheca shows "More groups (18)";
   - loading group pages;

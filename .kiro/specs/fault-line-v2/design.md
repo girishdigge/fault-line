@@ -97,20 +97,29 @@ interface Provenance {
   storeSha256: string;
   versionScope: VersionScope;          // never null
   versionPair?: { earlier: string; later: string }; // label-version keys, required iff EXPLICIT_VERSION_PAIR
-  registrationBasis: RegistrationBasis;// DECRS_2026_12_04 whenever registrant data is included
+  registrationBasis: RegistrationBasis;// DECRS_2026_12_04 iff the returned content contains registration information (rule below)
   grains: Record<string, string>;      // column -> fixed grain definition; {} when no counts
 }
 ```
-Scope per route:
+**Registration-basis rule.** `registrationBasis` describes what the response actually returns, not what was requested:
+1. It is `DECRS_2026_12_04` if and only if the returned content contains **registration information** (parent glossary): a `REGISTERED_BY` relationship; a count, preview row, summary bucket, group or path step of `REGISTERED_BY` relationships; a registrant reached through `REGISTERED_BY`; or a registrant status. Otherwise it is `NOT_INCLUDED`.
+2. A part of a response that failed or is unavailable (for example a search preview with `status: "unavailable"`) contributes nothing. It SHALL NOT make the basis `DECRS_2026_12_04`, and its UI SHALL NOT show FS-05 or FS-25.
+3. Stored establishment identity properties (`fei`, `decrs_name`, `address`, `country`, `identity_basis`) and `Organization.source` are element properties. They do not set the basis; their source is shown by the stored `identity_basis` or `source` value.
+4. The rule is implemented once, as the pure function `registrationBasisFor({ relationshipTypes, includesRegistrantStatus })` in `server/explore/provenance.ts`. Each route passes the relationship types and registrant fields it actually returns. The rule applies equally to the vNext routes while they exist (V2-T0.2).
+5. Fixed statements follow V2-R2.2: FS-25 with any content from a `DECRS_2026_12_04` response; FS-05 beside relationship-level registration content; FS-01 beside status-level registrant content.
 
-| Route | Version scope | Registration basis |
+Scope and registration basis per route:
+
+| Route | Version scope | Registration basis (rule above) |
 |---|---|---|
-| search | `ALL_STORED_VERSIONS` | `NOT_INCLUDED` |
-| node, edge | `NOT_APPLICABLE`, except a LabelVersion node, which carries its own version and current flag | `DECRS_2026_12_04` for establishment nodes with registration properties |
-| neighbourhood, group, path | `ALL_STORED_VERSIONS` | `DECRS_2026_12_04` when REGISTERED_BY is present |
-| concentration/* | `CURRENT` | `DECRS_2026_12_04` |
+| search | `ALL_STORED_VERSIONS` | `DECRS_2026_12_04` if any returned preview with `status: "ok"` contains a `REGISTERED_BY` row; otherwise `NOT_INCLUDED`. An unavailable preview contributes nothing |
+| node | `NOT_APPLICABLE`, except a LabelVersion node, which carries its own version and current flag | `DECRS_2026_12_04` if the returned relationship summary contains a `REGISTERED_BY` row; otherwise `NOT_INCLUDED` |
+| edge | `NOT_APPLICABLE` | `DECRS_2026_12_04` if the edge type is `REGISTERED_BY`; otherwise `NOT_INCLUDED` |
+| neighbourhood, group, path | `ALL_STORED_VERSIONS` | `DECRS_2026_12_04` if any returned bucket, member edge or path step is `REGISTERED_BY`; otherwise `NOT_INCLUDED` |
+| concentration/sites, site, shared, registrant-classes | `CURRENT` | `DECRS_2026_12_04` (each returns registrant status) |
+| concentration/site/evidence, matrix, multisite | `CURRENT` | `NOT_INCLUDED` (no registrant data returned) |
 | temporal/documents | `ALL_STORED_VERSIONS` | `NOT_INCLUDED` |
-| temporal/compare | `EXPLICIT_VERSION_PAIR` with both version keys | `NOT_INCLUDED` |
+| temporal/compare | `EXPLICIT_VERSION_PAIR` with both version keys (`NOT_APPLICABLE` for a one-version document) | `NOT_INCLUDED` (TE-R5.3 shows stored identity properties only) |
 | temporal/snapshot | `NORTH_COVE_ASOF_2024_09_25` (compared with current) | `NOT_INCLUDED` |
 
 On the client, each stored element keeps `firstSeen: Provenance`. Captured Workspace evidence stores the response `Provenance` verbatim, plus `capturedAt` (IW-D§2). The UI shows the scope in plain words: "All stored label versions", "Current label versions", "North Cove as-of 2024-09-25 vs current", "Versions v{a} and v{b}". The UI also shows "Registration basis: DECRS 2026-12-04, current only" when it applies.
@@ -184,11 +193,11 @@ All fixed product wording is defined once and referenced by ID and constant name
 
 | ID | Constant | Exact text | Status | Used by | Allowlisted |
 |---|---|---|---|---|---|
-| FS-01 | `SEMANTICS_NOTES.registration` | current registration, not ownership | existing | V2-R2.2, NX-R5.5, NX-R6.2, MC-R1.5, MC-R2.3 | **yes** |
+| FS-01 | `SEMANTICS_NOTES.registration` | current registration, not ownership | existing | V2-R2.2 (status level), MC-R1.5, MC-R2.3, MC-R7.2, IW-R7.3 | **yes** |
 | FS-02 | `SEMANTICS_NOTES.differentRegistrant` | a different current registrant is not proof of independent ownership or supply | existing | MC-R7.2 | **yes** |
 | FS-03 | `SEMANTICS_NOTES.alternativeSite` | an alternative declared site does not establish capacity, inventory, substitution or clinical substitutability | existing | V2-R2.4, MC-R6.2 | **yes** |
 | FS-04 | `SHORTAGE_NOTE` | A shortage record is a dated public signal (posted date). It does not state a cause, and it does not link to a site. | existing | V2-R2.5, NX-R6.3 | no (no banned term) |
-| FS-05 | `RELATIONSHIP_MEANING.REGISTERED_BY` | The establishment's current registration names this organization. This is current registration, not ownership. | existing | NX-R6.3 | **yes** |
+| FS-05 | `RELATIONSHIP_MEANING.REGISTERED_BY` | The establishment's current registration names this organization. This is current registration, not ownership. | existing | V2-R2.2 (relationship level), NX-R1.3, NX-R5.5, NX-R6.2, NX-R6.3, IW-R7.3 | **yes** |
 | FS-06 | `RELATIONSHIP_MEANING.AT` | A manufacturing-or-other declaration names this establishment as the location. A declaration is not proof of active production. | existing | NX-R6.3 | no |
 | FS-10 | `EXPLORE_NOTES.temporalDeclarationAbsence` | A declaration absent from the later stored version is not declared in that version. The data does not say why, and this absence does not show that production stopped or moved. | new (V2-T0.3) | TE-R5.4, TE-R9.2 | **yes** |
 | FS-11 | `EXPLORE_NOTES.concentrationCounts` | Counts describe declarations in current label versions, not production, capacity or inventory. | new | MC-R2.3 | **yes** |
@@ -203,9 +212,9 @@ All fixed product wording is defined once and referenced by ID and constant name
 | FS-20 | `EXPLORE_NOTES.temporalSingleVersion` | Only one version is stored, so no comparison is possible. | new | TE-R2.2 | no |
 | FS-21 | `EXPLORE_NOTES.asofRule` | As-of rule: the highest version published on or before 2024-09-25, within the North Cove scan scope only. | new | TE-R7.2 | no |
 | FS-22 | `EXPLORE_NOTES.briefUnknowns` | This data does not establish production, capacity, inventory, ownership, independent supply or clinical substitutability. | new | IW-R7.2 | **yes** |
-| FS-23 | `EXPLORE_NOTES.registrantNotInDecrs` | Not in current DECRS (2026-12-04): no current registration record is stored for this establishment. | new | MC-R1.5, MC-R7.1 | no |
-| FS-24 | `EXPLORE_NOTES.registrantUnresolved` | Registration unresolved in the packaged graph. | new | MC-R1.5 | no |
-| FS-25 | `EXPLORE_NOTES.registrationBasis` | Registration basis: DECRS 2026-12-04, current only. | new | V2-R2.2, V2-R2.8 | no |
+| FS-23 | `EXPLORE_NOTES.registrantNotInDecrs` | Not in current DECRS (2026-12-04): no current registration record is stored for this establishment. | new | V2-R2.2 (status level), MC-R1.5, MC-R7.1 | no |
+| FS-24 | `EXPLORE_NOTES.registrantUnresolved` | Registration unresolved in the packaged graph. | new | V2-R2.2 (status level), MC-R1.5 | no |
+| FS-25 | `EXPLORE_NOTES.registrationBasis` | Registration basis: DECRS 2026-12-04, current only. | new | V2-R2.2, V2-R2.8, NX-R1.3, NX-R2.1, NX-R5.5, NX-R6.2, NX-R6.3, MC-R1.5, MC-R7.2, IW-R7.3 | no |
 | FS-26 | `EXPLORE_NOTES.pathExcludedTypes` | Paths never traverse CONTAINS, HAS_PACKAGE or FOR_PACKAGE relationships. | new | NX-R5.2 | no |
 | FS-27 | `EXPLORE_NOTES.declarationNotProduction` | A declaration is not proof of active production. | new | NX-R6.2 | no |
 | FS-28 | `EXPLORE_NOTES.labelerNotStored` | Labeler not stored for this label version. | new | MC-R2.5, NX-R3.3 | no |

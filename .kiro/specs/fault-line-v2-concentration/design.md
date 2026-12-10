@@ -4,7 +4,7 @@
 - **Server.** The module `server/explore/concentration.ts` exposes fixed templates behind GET routes under `/api/explore/concentration/*`.
 - **UI.** The view `web/src/concentration/` has four tabs: **Ranking**, **Matrix**, **Shared sites (two labelers)** and **Multi-site products**. The ranking and the matrix share one detail drawer.
 - **Migration.** The existing `GET /api/explore/concentration` and `GET /api/explore/site` routes stay until MC-T2 replaces their consumers. MC-T2 removes them and updates their tests in the same task (Q-08).
-- **Scope.** Every response has `versionScope = CURRENT` and `registrationBasis = DECRS_2026_12_04`.
+- **Scope.** Every response has `versionScope = CURRENT`. `registrationBasis` follows the V2-D§6 rule: `DECRS_2026_12_04` for responses that return registrant status (sites, site, shared, registrant-classes); `NOT_INCLUDED` for responses that do not (site/evidence, matrix, multisite).
 
 ## MC-D§2 Contracts (`shared/explore/concentration.ts`; `Provenance` from `shared/explore/provenance.ts`, V2-D§6)
 ```ts
@@ -90,7 +90,7 @@ For the 85 shared establishments, the 80 with `CURRENT_REGISTRANT` split into 41
   - Keyboard: roving `tabindex` with arrow keys.
   - The caption states truncation.
 - **Shared sites.** Two labeler pickers, using search restricted to `Organization`. A result list. FS-18 as the empty state.
-- **Registrant classes.** Four counts, including zeros, with FS-02 and FS-25. Each count links to the filtered ranking.
+- **Registrant classes.** Four counts, including zeros, with FS-01, FS-02 and FS-25 (FS-23 and FS-24 on their own classes). Each count links to the filtered ranking.
 - **Multi-site products.** A DataTable with expandable site lists, and FS-03.
 - **CSV export.** `web/src/concentration/csv.ts` writes the provenance header from the response `provenance`. It contains no Workspace hook in V2.2.
 
@@ -112,7 +112,7 @@ For the 85 shared establishments, the 80 with `CURRENT_REGISTRANT` split into 41
   - Registrant classes summary = {41, 39, 5, 0}.
   - Multi-site total = 253.
   - Shared(Baxter Healthcare Corporation n35, Fenwal, Inc. n47) = {059140764}, with rows 34 / 4.
-  - Every response has `versionScope = CURRENT`, `registrationBasis = DECRS_2026_12_04` and complete provenance.
+  - Every response has `versionScope = CURRENT` and complete provenance. `registrationBasis = DECRS_2026_12_04` for sites, site, shared and registrant-classes, and `NOT_INCLUDED` for site/evidence, matrix and multisite (V2-D§6 rule).
 - **Unit.**
   - The registrant-status classifier over every combination, including synthetic `UNRESOLVED` cases: an edge without the DECRS basis, the basis without an edge, a null basis, and two registrants.
   - The CSV header builder.

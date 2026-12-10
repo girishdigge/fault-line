@@ -56,7 +56,9 @@ Everything comes from fixed, parameterised Relate queries on the read-only packa
    - Results SHALL be grouped by entity type. Each hit SHALL show its title, subtitle and matched field.
    - Each hit SHALL also show a bounded **relationship preview**: stored relationship counts by relationship type, stored direction and neighbour type, labelled with their meaning and the scope "all stored label versions" (for example "876 declarations name this establishment (AT ←)").
    - Previews SHALL be computed by one batched, fixed preview query per result type over the at most 8 returned hit keys.
-   - WHEN a preview cannot be computed THE SYSTEM SHALL show FS-30 ("Preview unavailable."), never an inferred count.
+   - WHEN a preview cannot be computed THE SYSTEM SHALL show FS-30 ("Preview unavailable."), never an inferred count. An unavailable preview SHALL show no relationship counts and no registration statements, and SHALL NOT imply that any registration information was retrieved.
+   - **Registration preview rows.** A preview row of type `REGISTERED_BY` is registration information (V2 glossary). Its meaning SHALL be rendered as FS-05 (`RELATIONSHIP_MEANING.REGISTERED_BY`, the relationship-level caveat), together with FS-25 (`EXPLORE_NOTES.registrationBasis`), as V2-R2.2 requires.
+   - **Registration basis of the response.** `provenance.registrationBasis` SHALL be `DECRS_2026_12_04` if and only if at least one returned preview with status `ok` contains a `REGISTERED_BY` row. Otherwise it SHALL be `NOT_INCLUDED` (V2-D§6 rule). Search hits never show FS-05 or FS-25 when the basis is `NOT_INCLUDED`.
    - WHEN more hits exist than are shown (the sentinel row is present) THE SYSTEM SHALL show FS-29 ("More results available — refine your query."). It SHALL NOT show a numeric "N more" unless a dedicated count template supplies the exact number.
 4. THE SYSTEM SHALL:
    - debounce input (250 ms);
@@ -73,7 +75,7 @@ Everything comes from fixed, parameterised Relate queries on the read-only packa
    - load its neighbourhood summary (NX-R3);
    - populate the inspector;
    - push a history entry;
-   - show the version scope ("All stored label versions") and, when registrant data is shown, FS-25.
+   - show the version scope ("All stored label versions") and, when registration information is shown, FS-25 together with FS-05 or FS-01 as V2-R2.2 requires.
 2. After opening, the viewport SHALL fit the focus and its first ring at a zoom that renders full cards (≥ 0.75), where they fit. Otherwise it SHALL centre on the focus at zoom 0.75 and show the minimap.
 3. Opening a new entity SHALL replace the visible graph by default. A "Keep current graph and add" option SHALL merge into the visible graph, subject to the budget.
 4. Label-version nodes SHALL show whether they are the current version or an earlier stored version. Traversal shows all stored versions unless a filter restricts it.
@@ -135,7 +137,7 @@ Everything comes from fixed, parameterised Relate queries on the read-only packa
 5. **Path kind and caveats:**
    - THE SYSTEM SHALL classify each path and title it by kind: **Manufacturing-declaration path**; **Declaration path (operations: …)**; **Labeling path**; **Registration path**; **Regulatory-event path**; or **General connectivity path** (mixed).
    - Only the first kind may be described as a manufacturing-declaration path.
-   - Registration segments SHALL carry FS-01 and FS-25.
+   - Registration segments (`REGISTERED_BY` steps) SHALL carry FS-05 and FS-25. This is the relationship-level form of the V2-R2.2 caveat.
    - Event segments SHALL carry FS-13.
    - Non-manufacture declarations SHALL carry FS-15.
    - This fixes F-07.
@@ -155,7 +157,7 @@ Everything comes from fixed, parameterised Relate queries on the read-only packa
    - its evidence category (Direct graph fact or External-source fact);
    - every stored property, distinguishing "not stored" (absent) from "null";
    - dates, each labelled with its source meaning: Published (DailyMed), Effective (labeler-set), Posted, Event date, As-of date;
-   - the type's fixed statements (for example, establishment: FS-01 and FS-27);
+   - the type's fixed statements (for example, establishment: FS-27). WHEN the stored relationship counts include `REGISTERED_BY`, FS-05 and FS-25 SHALL be shown beside that count (V2-R2.2, relationship level);
    - stored relationship counts by type and direction;
    - provenance: the query that brought the node into view (route, templates, parameters, requested-at time, elapsed ms), version scope, registration basis and store hash;
    - contextual actions.
@@ -165,7 +167,7 @@ Everything comes from fixed, parameterised Relate queries on the read-only packa
    - the fixed meaning (`RELATIONSHIP_MEANING`);
    - stored properties, or "no properties are stored on this relationship";
    - the endpoint evidence fields that carry its source, for example `Declaration.location` (the SPL establishment XPath);
-   - the fixed statements for REGISTERED_BY (FS-05), AFFECTED (FS-13) and FOR_PACKAGE (FS-04).
+   - the fixed statements for REGISTERED_BY (FS-05 and FS-25), AFFECTED (FS-13) and FOR_PACKAGE (FS-04).
 4. The group inspector SHALL meet NX-R3.5.
 5. Contextual actions SHALL include, where valid:
    - expand, or load the next page;

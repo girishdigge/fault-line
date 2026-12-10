@@ -87,7 +87,7 @@ The Brief renders that evidence into a print-friendly HTML report, labelled by t
 2. The Unknowns section SHALL always include FS-22 (`EXPLORE_NOTES.briefUnknowns`).
 3. The Data limitations section SHALL always include:
    - the coverage and snapshot limitations from `docs/limitations.md`;
-   - the fixed statements that apply to the included items, rendered by constant: FS-01, FS-03, FS-10, FS-11, FS-12, FS-19.
+   - the fixed statements that apply to the included items, rendered by constant: FS-01 for status-level registrant items; FS-05 and FS-25 for relationship-level registration items (V2-R2.2); FS-03, FS-10, FS-11, FS-12 and FS-19. FS-25 appears whenever an included item's provenance has `registrationBasis = DECRS_2026_12_04`.
 
 ### IW-R8 Rendering and export
 1. THE SYSTEM SHALL render the brief as a self-contained HTML document: inline CSS, no script, no external resources. It SHALL be downloadable and printable, with print styles for A4 and Letter and page breaks between sections.

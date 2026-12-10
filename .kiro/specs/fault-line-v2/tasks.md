@@ -122,7 +122,7 @@ The full dependency lists are in each task's **Depends on** field. This map is a
     - (a) Every `/api/explore/*` response carries `Provenance` with route, template(s), params, requestedAt, ms, storeSha256, versionScope, registrationBasis and grains.
     - (b) Scopes on the existing vNext routes, per V2-D§6:
       - `search`, `expand` and `path`: `ALL_STORED_VERSIONS`;
-      - `concentration` and `site`: `CURRENT`, with `DECRS_2026_12_04`;
+      - `concentration` and `site`: `CURRENT`;
       - `temporal/documents`: `ALL_STORED_VERSIONS`;
       - `temporal`: `EXPLICIT_VERSION_PAIR`, with both keys;
       - `node`: `NOT_APPLICABLE`.
@@ -130,9 +130,12 @@ The full dependency lists are in each task's **Depends on** field. This map is a
     - (d) Cache keys include storeSha256. The same template and params under two hashes give two keys, with no collision.
     - (e) Strict schemas reject unknown parameters on every explore route.
     - (f) Existing vNext tests pass.
-  - **Tests:** `tests/backend/provenance.test.ts`, `tests/backend/explore-errors.test.ts`, `tests/backend/cache.test.ts`; existing `tests/backend/explore.test.ts`.
+    - (g) `registrationBasis` is computed by `registrationBasisFor()` from the returned content (V2-D§6 rule), never set per route by hand:
+      - unit: relationship types without `REGISTERED_BY` and no registrant status → `NOT_INCLUDED`; any `REGISTERED_BY` type → `DECRS_2026_12_04`; registrant status present → `DECRS_2026_12_04`; empty or failed input → `NOT_INCLUDED`;
+      - real store, vNext routes: `search?q=059140764` → `NOT_INCLUDED` (vNext search returns nodes without relationship previews); `expand?id=n898&rels=REGISTERED_BY&dir=out` → `DECRS_2026_12_04`; `expand?id=n898&rels=AT&limit=5` → `DECRS_2026_12_04`, because its returned `degree` summary contains a `REGISTERED_BY` row even though no `REGISTERED_BY` edge is returned; `expand?id=n7431` (a product: edges and degree contain no `REGISTERED_BY`) → `NOT_INCLUDED`; `path?from=n871&to=n1159` (two `REGISTERED_BY` steps) → `DECRS_2026_12_04`; `concentration` (rows carry the current registrant) → `DECRS_2026_12_04`; `site?id=n898` (no registrant returned) → `NOT_INCLUDED`; `temporal/documents`, `temporal` and `node/n898` → `NOT_INCLUDED`.
+  - **Tests:** `tests/backend/provenance.test.ts` (including the `registrationBasisFor` unit cases), `tests/backend/explore-errors.test.ts`, `tests/backend/cache.test.ts`; existing `tests/backend/explore.test.ts`.
   - **Completion evidence:** test output, and a sample response JSON per route in `test-results/`.
-  - _Requirements: V2-R2.8, V2-R2.14, V2-R3.1–3.8_
+  - _Requirements: V2-R2.2, V2-R2.8, V2-R2.14, V2-R3.1–3.8_
   - _Design: V2-D§5, V2-D§6, V2-D§7, V2-D§8_
 
 - [ ] V2-T0.3 Fixed-statement catalogue and exact-allowlist wording test
@@ -180,7 +183,7 @@ The full dependency lists are in each task's **Depends on** field. This map is a
   - **Prerequisites:** every dependency is complete, with its evidence recorded.
   - **Scope / files:** `docs/product-excellence/v2-gates.md` §V2.0; `docs/product-excellence/screenshots/v2/V2.0/`.
   - **Checklist:**
-    1. Every explore response carries full provenance, with the scopes of V2-T0.2 (b).
+    1. Every explore response carries full provenance, with the scopes of V2-T0.2 (b) and the registration bases of V2-T0.2 (g).
     2. The cache-key collision test passes.
     3. The wording test passes, with an allowlist of exactly 8 entries.
     4. The e2e run leaves the archived screenshots unchanged (F-19 fixed).

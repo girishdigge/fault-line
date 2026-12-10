@@ -18,7 +18,7 @@ The vNext `TemporalView` is replaced. Its routes `/temporal/documents` and `/tem
 interface DocumentRow { key: string; setid: string; storedVersions: number; currentLabeler: string | null; productName: string | null; manufactureSitesChanged: boolean | null }
 interface DocumentPage { rows: DocumentRow[]; total: number; offset: number; truncated: boolean; filters: { q: string | null; change: "any" | "changed" | "unchanged" }; provenance: Provenance /* versionScope ALL_STORED_VERSIONS */ }
 interface VersionInfo { key: string; lvid: string; version: number; published: string | null; effective: string | null; isCurrent: boolean; labeler: { key: string; name: string; duns: string } | null; documentId: string | null }
-interface DeclDiffRow { operation: string; establishment: { key: string; duns: string; name: string; fei: string | null }; earlier: { productNdcs: number } | null; later: { productNdcs: number } | null; status: "both" | "earlierOnly" | "laterOnly"; statementIds: string[] /* ["FS-10"] when status = earlierOnly */ }
+interface DeclDiffRow { operation: string; establishment: { key: string; duns: string; name: string; fei: string | null; identityBasis: string | null /* stored identity_basis, verbatim */ }; earlier: { productNdcs: number } | null; later: { productNdcs: number } | null; status: "both" | "earlierOnly" | "laterOnly"; statementIds: string[] /* ["FS-10"] when status = earlierOnly */ }
 interface Comparison { setid: string; documentKey: string; storedVersions: number; versions: VersionInfo[]; propertyDiff: { field: string; earlier: unknown; later: unknown; changed: boolean }[]; declarations: DeclDiffRow[]; products: { ndc: string; name: string | null; status: "both" | "earlierOnly" | "laterOnly" }[]; coverageStatementId: "FS-19" | "FS-20"; dailyMedHistoryUrl: string; evidenceCategory: "DERIVED_GRAPH_RESULT"; derivedSubtype: "COMPARISON"; provenance: Provenance /* versionScope EXPLICIT_VERSION_PAIR; versionPair {earlier, later} */ }
 interface SnapshotComparison { site: { key: string; duns: string }; rows: { setid: string; asofVersion: number; asofPublished: string; currentVersion: number; currentPublished: string; currentLabelerDuns: string | null; currentStillDeclares: boolean; bothStored: boolean }[]; total: number; notDeclaringNow: number; ruleStatementId: "FS-21"; evidenceCategory: "DERIVED_GRAPH_RESULT"; derivedSubtype: "COMPARISON"; provenance: Provenance /* versionScope NORTH_COVE_ASOF_2024_09_25 */ }
 ```
@@ -77,7 +77,7 @@ interface SnapshotComparison { site: { key: string; duns: string }; rows: { seti
 - 200 multi-version documents; changed = 37; unchanged = 163.
 - Every two-version document has exactly one current version.
 - The snapshot comparison returns 42 rows with 5 not declaring, identical to the G4 fixture.
-- Every comparison has `versionScope = EXPLICIT_VERSION_PAIR` and a `versionPair` matching its two version keys.
+- Every comparison has `versionScope = EXPLICIT_VERSION_PAIR` and a `versionPair` matching its two version keys, and `registrationBasis = NOT_INCLUDED`.
 - The snapshot comparison has `versionScope = NORTH_COVE_ASOF_2024_09_25`.
 
 **Wording.** Run on the Temporal surface, in `tests/grounding/wording-v2.test.ts` and the e2e scan.

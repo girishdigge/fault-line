@@ -59,7 +59,7 @@ It never explains *why* a declaration changed, and never treats a removal as pro
 ### TE-R5 Declaration comparison
 1. THE SYSTEM SHALL compare declarations of all operations, keyed by (operation, establishment DUNS). It SHALL classify each key as "in both", "only in the earlier stored version" or "only in the later stored version".
 2. The default view SHALL show manufacture declarations, with a toggle for all operations.
-3. Each establishment SHALL show its name, DUNS, FEI (or FS-23 when not in current DECRS), and the number of linked product NDCs per version.
+3. Each establishment SHALL show its name, DUNS, FEI (or "not stored"), its stored `identity_basis` value verbatim, and the number of linked product NDCs per version. The comparison does not return registration information (no `REGISTERED_BY`, registrant or registrant status), so its provenance has `registrationBasis = NOT_INCLUDED` (V2-D§6).
 4. A declaration absent from the later stored version SHALL be labelled "not declared in the later stored version". It SHALL be accompanied by exactly one fixed caveat, FS-10 (`EXPLORE_NOTES.temporalDeclarationAbsence`), defined centrally in V2-D§13:
    > A declaration absent from the later stored version is not declared in that version. The data does not say why, and this absence does not show that production stopped or moved.
    

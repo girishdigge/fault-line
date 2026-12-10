@@ -45,18 +45,25 @@
     - (c) Previews:
       - computed by one batched query per returned entity type, with at most 2 executor calls per type;
       - each preview row carries its relationship type, direction, neighbour label, meaning and the scope "all stored label versions";
-      - an executor failure gives FS-30 for that type.
+      - every bucket of each hit is returned (no top-N cut; at most 6 per hit);
+      - an executor failure gives FS-30 for that type, with no counts and no registration statements.
     - (d) Truncation shows FS-29 only. No numeric "more" count anywhere in the response or the UI.
-    - (e) Provenance: `template` lists the search and preview templates; `versionScope = ALL_STORED_VERSIONS`.
+    - (e) Provenance: `template` lists the search templates and the preview templates whose results are included; `versionScope = ALL_STORED_VERSIONS`; `registrationBasis` follows (i).
     - (f) The North Cove preset opens n898 (F-01); no preset sends free text.
     - (g) The empty state lists the searched fields and example formats.
     - (h) Keyboard navigation and debounce/cancel work.
+    - (i) Registration basis and statements (real store; V2-D§6 rule, V2-R2.2):
+      - `q=059140764`: the North Cove hit's preview contains `REGISTERED_BY → 1`, so `registrationBasis = DECRS_2026_12_04` and `includesRegistration = true`. The UI shows FS-05 and FS-25 beside that row.
+      - `q=0338-0049`: no returned preview contains `REGISTERED_BY`, so `registrationBasis = NOT_INCLUDED`. No FS-05 or FS-25 is rendered anywhere in the results.
+      - `q=059140764` with the Establishment preview failing (injected): FS-30 is shown, `registrationBasis = NOT_INCLUDED`, the failed preview template is absent from `provenance.template`, and no FS-05, FS-25 or relationship count is rendered.
+      - `q=fenwal` with only the Establishment preview failing: the Organization hit (n47, `REGISTERED_BY ← 2`) keeps `registrationBasis = DECRS_2026_12_04`.
+      - Consistency: in every case above, FS-25 is rendered if and only if `registrationBasis = DECRS_2026_12_04`, and FS-05 is rendered exactly once per `REGISTERED_BY` preview row.
   - **Tests:**
     - `tests/explore/identifier.test.ts`;
     - `tests/backend/search-v2.test.ts` (real store; uses an executor wrapper that counts calls and can inject a preview failure);
     - `tests/e2e/explorer-search.spec.ts`.
   - **Completion evidence:** test output; a table of measured search round trips (median of 5) appended to `docs/product-excellence/v2-performance-report.md`.
-  - _Requirements: NX-R1.1–1.7, NX-R2.1, NX-R14.1, V2-R3.4, V2-R5.1_
+  - _Requirements: NX-R1.1–1.7, NX-R2.1, NX-R14.1, V2-R2.2, V2-R3.4, V2-R5.1_
   - _Design: NX-D§2, NX-D§3, NX-D§4_
 
 - [ ] NX-T3 Neighbourhood summary, facets, first-ring allocation and group pages (server)
@@ -79,7 +86,7 @@
     - (d) The Baxter manufacture group pages at n898 reach 165 unique declarations, with no duplicates.
     - (e) Ingredient n33719 has one 627-member bucket; LabelVersion n5673 has a 230-member manufacture bucket (DECLARES →).
     - (f) An invalid signature gives 400.
-    - (g) `versionScope = ALL_STORED_VERSIONS`; `registrationBasis = DECRS_2026_12_04` when a REGISTERED_BY bucket is present.
+    - (g) `versionScope = ALL_STORED_VERSIONS`. `registrationBasis = DECRS_2026_12_04` when a returned bucket or inline edge is `REGISTERED_BY` (n898, n889), and `NOT_INCLUDED` otherwise (ingredient n33719, product n7431).
   - **Tests:** `tests/backend/neighbourhood.test.ts` (real store), `tests/explore/signature.test.ts`, `tests/explore/first-ring.test.ts`.
   - **Completion evidence:** test output; the measured summary and group-page latencies in the performance report.
   - _Requirements: NX-R3.1–3.3, NX-R3.6, NX-R4.1, NX-R14.1, V2-R3.1–3.4, V2-R5.4_
@@ -130,7 +137,7 @@
     - (b) Provenance shows route, templates, parameters, requestedAt, ms, version scope, registration basis and store hash, plus "also reached via".
     - (c) Category labels: "Direct graph fact", and "External-source fact" for Shortage/Event nodes and FOR_PACKAGE/AFFECTED edges.
     - (d) LabelVersion nodes show current or earlier stored version.
-    - (e) The edge inspector shows stored direction, meaning, endpoint evidence fields and FS-04/05/13 where applicable.
+    - (e) The edge inspector shows stored direction, meaning, endpoint evidence fields and FS-04/05/13 where applicable. A REGISTERED_BY edge and a REGISTERED_BY degree row also show FS-25, and their provenance has `registrationBasis = DECRS_2026_12_04`. An edge of any other type has `NOT_INCLUDED` and no FS-25.
     - (f) The group inspector shows FS-16 and a paged member list.
     - (g) The degree table uses one cached `node/:key` call (F-14).
   - **Tests:** `tests/e2e/explorer-inspector.spec.ts`; `tests/ui/inspector-v2.spec.ts` (mocked: null versus absent, missing dates, external-source element); `tests/backend/node-edge.test.ts`.
@@ -165,7 +172,7 @@
   - **Acceptance:**
     - (a) The NX-D§12 path assertions pass on the real store.
     - (b) Titles state the kind; the generic "Evidence path" title is removed (F-07).
-    - (c) Step statements FS-01/FS-25 (registration), FS-13 (event) and FS-15 (other operation) appear; FS-26 is always visible; FS-14 appears on no path.
+    - (c) Step statements appear: FS-05/FS-25 on registration steps, FS-13 on event steps and FS-15 on other-operation steps. FS-26 is always visible. FS-14 appears when there is no path. A path response with a REGISTERED_BY step (n871 → n1159, evidence mode) has `registrationBasis = DECRS_2026_12_04`, and one without such a step (n898 → n47, manufacturing mode) has `NOT_INCLUDED`.
     - (d) Groups are not eligible as endpoints.
     - (e) Responses and the panel label every path "Derived graph result — path". `versionScope = ALL_STORED_VERSIONS`.
     - (f) Label-version steps show current or earlier status, plus both dates.
@@ -287,7 +294,7 @@
     - `docs/product-excellence/v2-performance-report.md` §V2.1;
     - `docs/product-excellence/screenshots/v2/V2.1/`.
   - **Checklist:** (each item recorded as pass/fail with its evidence)
-    1. Search: FEI 7- and 10-digit, DUNS, NDC, package NDC, set ID, label-version ID and event name all resolve; presets resolve to stored keys; truncation shows FS-29 only; previews come from batched queries (≤ 2 executor calls per type).
+    1. Search: FEI 7- and 10-digit, DUNS, NDC, package NDC, set ID, label-version ID and event name all resolve; presets resolve to stored keys; truncation shows FS-29 only; previews come from batched queries (≤ 2 executor calls per type). Registration basis: North Cove preview (`REGISTERED_BY → 1`) → `DECRS_2026_12_04` with FS-05 and FS-25 shown; a preview set without `REGISTERED_BY` → `NOT_INCLUDED` with neither shown; a failed preview → FS-30 only and no registration basis from it (NX-T2 i).
     2. n898 opens with 14 visual nodes (8 stored + 6 groups) and 13 visual edges (7 stored + 6 connectors). The four counts are shown separately. Titles are ≥ 9 px at 1280×720 and 1440×900.
     3. n950 shows 24 first-ring elements and "More groups (18)". Adding a deferred group respects the budget.
     4. Group pages load each member once, and existing positions are unchanged.

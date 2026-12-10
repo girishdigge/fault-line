@@ -95,7 +95,7 @@ It never presents a risk score, a production volume, a capacity figure or supply
    - `UNRESOLVED`: **0**.
    
    Each class SHALL link to the ranking filtered to that class. A class with a count of 0 SHALL still be shown, with its count.
-2. The class text SHALL include FS-02 (`SEMANTICS_NOTES.differentRegistrant`) and FS-25.
+2. The class text SHALL include FS-01 (status level, V2-R2.2), FS-02 (`SEMANTICS_NOTES.differentRegistrant`) and FS-25. The `NOT_IN_CURRENT_DECRS` and `UNRESOLVED` classes show FS-23 and FS-24 respectively.
 
 ### MC-R8 Navigation
 1. Every establishment, labeler and product in this feature SHALL be openable in the Network Explorer with the same entity focused (NX-T9). The explorer SHALL record the origin ("from Concentration") in its history.

@@ -40,7 +40,8 @@ The Workspace and the Brief share one spec because they share one data model. Th
 | Visual node element | A stored node or a presentation group drawn on the canvas. Visual node elements count toward the node budget (V2-R5.4) |
 | Visual edge element | A stored relationship or a presentation connector drawn on the canvas. Visual edge elements count toward the edge budget |
 | Version scope | The label-version basis of a result. One of `ALL_STORED_VERSIONS`, `CURRENT`, `NORTH_COVE_ASOF_2024_09_25`, `EXPLICIT_VERSION_PAIR` or `NOT_APPLICABLE` (V2-D§6) |
-| Registration basis | `DECRS_2026_12_04` when a result includes current-registrant data; otherwise `NOT_INCLUDED` |
+| Registration information | Content derived from the current DECRS registration link: a stored `REGISTERED_BY` relationship; a count, preview row, summary bucket, group or path step of `REGISTERED_BY` relationships; a registrant reached through `REGISTERED_BY`; or a registrant status (`CURRENT_REGISTRANT`, `NOT_IN_CURRENT_DECRS`, `UNRESOLVED`). Stored establishment identity properties (`fei`, `decrs_name`, `address`, `country`, `identity_basis`) and `Organization.source` are element properties, not registration information; their source is stated by the stored `identity_basis` or `source` value |
+| Registration basis | `DECRS_2026_12_04` if and only if the response, as returned, contains registration information; otherwise `NOT_INCLUDED`. It is computed from the returned content, never from the templates requested, and a part that failed or was unavailable contributes nothing (V2-D§6) |
 | Registrant status | `CURRENT_REGISTRANT`, `NOT_IN_CURRENT_DECRS` or `UNRESOLVED` (MC glossary). Never "none" |
 | Evidence categories | Six top-level categories: (1) **Direct graph fact** (`DIRECT_FACT`, a stored node or relationship); (2) **Derived graph result** (`DERIVED_GRAPH_RESULT`, with subtype `PATH`, `AGGREGATE` or `COMPARISON`); (3) **External-source fact** (`EXTERNAL_SOURCE_FACT`, stored Shortage and Event records and their relationships); (4) **Interpretation**; (5) **Unknown**; (6) **Data limitation**. Mapping: V2-D§14 |
 | Fixed statement | A centrally defined, exact, non-model-authored sentence from the catalogue in V2-D§13 |
@@ -88,7 +89,12 @@ The Workspace and the Brief share one spec because they share one data model. Th
    - Analyst-written text is excluded and gets a warning only (IW-R10.2).
    
    **The only exception:** a visible text block (a DOM text node, a CSV header line, or a brief element's text) that is **exactly equal**, after whitespace normalisation, to one statement in the allowlist of V2-D§13. The allowlist contains only complete, centrally defined, fixed negative statements. Partial, substring, token-level or case-altered matches are not exceptions.
-2. Wherever `REGISTERED_BY` or a registrant is shown, THE SYSTEM SHALL show the fixed statement `SEMANTICS_NOTES.registration` ("current registration, not ownership") and the registration basis date (DECRS 2026-12-04).
+2. Wherever registration information (glossary) is shown, THE SYSTEM SHALL show FS-25 (`EXPLORE_NOTES.registrationBasis`) and one ownership caveat, chosen by the level at which the information is shown:
+   - **Relationship level:** a `REGISTERED_BY` relationship, or a count, preview row, summary bucket, group or path step of `REGISTERED_BY` relationships → FS-05 (`RELATIONSHIP_MEANING.REGISTERED_BY`). FS-05 is the relationship-specific equivalent of FS-01.
+   - **Status level:** a current registrant (`CURRENT_REGISTRANT`) shown without its relationship, for example a Concentration registrant cell or registrant class → FS-01 (`SEMANTICS_NOTES.registration`, "current registration, not ownership"). A `NOT_IN_CURRENT_DECRS` or `UNRESOLVED` status names no registrant, so it shows its own state statement, FS-23 or FS-24, instead of an ownership caveat.
+   - A view that shows both SHALL attach FS-05 to the relationship and FS-01 to the status. Neither statement SHALL be paraphrased or replaced by the other's text.
+   - FS-05 and FS-25 SHALL NOT be shown for content whose response has `registrationBasis = NOT_INCLUDED`, and FS-25 SHALL be shown whenever displayed content comes from a response with `registrationBasis = DECRS_2026_12_04`.
+   - **Placement:** in a data table, FS-25 MAY appear once in the table caption to cover every row. Everywhere else (search previews, inspector rows, path steps, drawers), FS-25 SHALL appear beside each registration item, and FS-05 or FS-01 SHALL appear beside the item it qualifies.
 3. A declaration SHALL be described as a declaration in a label version. No text SHALL say or imply that a declaration proves active production. Paths SHALL state their kind (NX-R5.5).
 4. Another declared site SHALL NOT be described as independent supply, capacity, inventory, replacement lead time or clinical substitutability. The fixed statement `SEMANTICS_NOTES.alternativeSite` SHALL accompany any display of other declared sites.
 5. Shortage records SHALL be shown as dated public signals, linked only to the packages or products the record names. They SHALL never be linked to an establishment or described as caused by one (`SHORTAGE_NOTE`).
@@ -98,7 +104,7 @@ The Workspace and the Brief share one spec because they share one data model. Th
    - `CURRENT` = `is_current` label versions;
    - `NORTH_COVE_ASOF_2024_09_25` = the highest version published on or before 2024-09-25, within the North Cove scan scope only;
    - generic Explorer discovery and traversal use `ALL_STORED_VERSIONS` unless an explicit filter says otherwise;
-   - registration basis is always DECRS 2026-12-04 by DUNS, current-only, and SHALL NOT be presented as historical when older label versions are shown.
+   - Whenever registration information is included, its basis is DECRS 2026-12-04 by DUNS, current-only. This basis is not historical, even when older label versions are shown. It SHALL NOT be presented as historical. A response without registration information has `registrationBasis = NOT_INCLUDED` (V2-D§6).
    
    No global as-of 2024-09-25 mode SHALL be offered.
 9. Publication dates (DailyMed published) and effective dates (SPL `effectiveTime`, labeler-set) SHALL always appear as separately labelled values, never as one "date".
@@ -126,7 +132,7 @@ The Workspace and the Brief share one spec because they share one data model. Th
    - `storeSha256`;
    - `versionScope` (never null);
    - `versionPair` when the scope is `EXPLICIT_VERSION_PAIR`;
-   - `registrationBasis`;
+   - `registrationBasis`: `DECRS_2026_12_04` if and only if the response as returned contains registration information, otherwise `NOT_INCLUDED` (V2-D§6 rule; computed from returned content);
    - `grains` (an empty object when the response carries no counts).
 5. Errors SHALL use `{ error: { code, message, issues? } }` with these codes:
    - `INVALID_REQUEST` (400);

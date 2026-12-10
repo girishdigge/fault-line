@@ -154,7 +154,7 @@ export function createApp(deps: AppDeps): Hono {
     if (!result.ok) return error(c, 400, result.error.code, result.error.message);
     return c.json({ id, ndc: ndc.data, call, rows: result.rows, totalRows: result.totalRows });
   });
-  app.route("/api/explore", exploreRoutes());
+  app.route("/api/explore", exploreRoutes(undefined, deps.logger));
   app.all("/api/*", (c) => error(c, 404, "NOT_FOUND", "no such route") as Response);
   if (deps.staticDir && existsSync(deps.staticDir)) {
     const root = normalize(deps.staticDir);

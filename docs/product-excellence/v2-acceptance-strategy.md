@@ -36,7 +36,7 @@ Requirement IDs refer to the repository-canonical specs at `.kiro/specs/fault-li
 
 ## 3. Phase checklists (mirrors of the gate tasks)
 ### 3.0 V2.0 Foundation (V2-T0.5)
-- [ ] Every explore response carries full provenance: route, template(s), params, requestedAt, ms, storeSha256, versionScope, registrationBasis and grains.
+- [ ] Every explore response carries full provenance: route, template(s), params, requestedAt, ms, storeSha256, versionScope, registrationBasis and grains. `registrationBasis` is computed from the returned content (V2-D§6 rule; V2-T0.2 g).
 - [ ] The cache-key collision test passes. The store hash is part of every server cache key.
 - [ ] The wording test passes, and the allowlist holds exactly 8 statements (FS-01, 02, 03, 05, 10, 11, 12, 22).
 - [ ] An e2e run leaves the archived screenshots unchanged (F-19), and the explore components log no console errors (F-13).
@@ -47,6 +47,7 @@ Requirement IDs refer to the repository-canonical specs at `.kiro/specs/fault-li
 
 ### 3.1 V2.1 Network Explorer (NX-T15)
 - [ ] These all resolve: FEI (7- and 10-digit), DUNS, NDC, package NDC, set ID, label-version ID and event name. Presets resolve to stored keys.
+- [ ] Registration basis in search (NX-T2 i): the North Cove preview (`REGISTERED_BY → 1`) gives `DECRS_2026_12_04` with FS-05 and FS-25 shown; a result set without a `REGISTERED_BY` preview row gives `NOT_INCLUDED` with neither shown; a failed preview shows FS-30 only and contributes no registration basis.
 - [ ] Previews are batched, with at most 2 executor calls per type. "Preview unavailable" appears on failure. Truncation shows "More results available — refine your query". No numeric "N more" appears.
 - [ ] North Cove (n898) opens with 14 visual node elements (8 stored including the focus, plus 6 groups) and 13 visual edge elements (7 stored and 6 connectors). The four counts are shown separately. Titles are ≥ 9 px at 1280×720 and 1440×900.
 - [ ] Apotheca (n950) shows 24 first-ring elements and "More groups (18)". Adding a deferred group reserves 1 node and 1 connector.
@@ -70,7 +71,7 @@ Requirement IDs refer to the repository-canonical specs at `.kiro/specs/fault-li
 - [ ] Shared sites for Baxter Healthcare Corporation × Fenwal, Inc. returns North Cove (34 / 4). The empty state is FS-18.
 - [ ] 253 multi-site products, shown with FS-03.
 - [ ] **CSV export (V2.2):** the header carries full provenance, and the values equal the API response. No Workspace dependency.
-- [ ] There is no composite score, and the wording test passes. Every response has `versionScope = CURRENT`.
+- [ ] There is no composite score, and the wording test passes. Every response has `versionScope = CURRENT`. `registrationBasis` is `DECRS_2026_12_04` only for responses that return registrant status.
 - [ ] G1–G4 are unchanged, and the store hash is unchanged.
 
 ### 3.3 V2.3 Temporal (TE-T7)
@@ -78,7 +79,7 @@ Requirement IDs refer to the repository-canonical specs at `.kiro/specs/fault-li
 - [ ] Published and effective dates sit in separate lanes, with no clipped text at three widths.
 - [ ] Property, declaration (manufacture and all operations) and product comparisons work. The "changed" badges are textual.
 - [ ] FS-10 appears exactly on the earlier-only rows. Affirmative and near-miss variants fail the wording test.
-- [ ] Comparisons are `EXPLICIT_VERSION_PAIR` with both keys. The snapshot is `NORTH_COVE_ASOF_2024_09_25`, with 42 rows and 5 not declaring, identical to G4.
+- [ ] Comparisons are `EXPLICIT_VERSION_PAIR` with both keys and `registrationBasis = NOT_INCLUDED`. The snapshot is `NORTH_COVE_ASOF_2024_09_25`, with 42 rows and 5 not declaring, identical to G4.
 - [ ] The explorer hand-off restores state on return.
 - [ ] G1–G4 are unchanged, and the store hash is unchanged.
 

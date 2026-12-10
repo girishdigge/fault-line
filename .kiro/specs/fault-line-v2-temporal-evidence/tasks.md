@@ -17,14 +17,14 @@
   - **Acceptance:**
     - (a) The TE-D§6 data assertions pass.
     - (b) The snapshot comparison equals G4: 42 rows, 5 not declaring.
-    - (c) Each comparison's provenance has `versionScope = EXPLICIT_VERSION_PAIR` with both keys. A one-version document has `NOT_APPLICABLE`. The snapshot has `NORTH_COVE_ASOF_2024_09_25`.
+    - (c) Each comparison's provenance has `versionScope = EXPLICIT_VERSION_PAIR` with both keys. A one-version document has `NOT_APPLICABLE`. The snapshot has `NORTH_COVE_ASOF_2024_09_25`. Every TE response has `registrationBasis = NOT_INCLUDED`, and establishment rows show the stored `identity_basis` verbatim rather than a registrant status.
     - (d) `diffVersions()` attaches FS-10 to every earlierOnly row.
     - (e) Each comparison carries `evidenceCategory = DERIVED_GRAPH_RESULT` with subtype `COMPARISON`.
   - **Tests:**
     - `tests/backend/temporal.test.ts` (real store)
     - `tests/explore/temporal-diff.test.ts`
   - **Completion evidence:** test output; measured latencies in the performance report.
-  - _Requirements: TE-R1.1–1.3, TE-R5.1, TE-R5.4, TE-R6.1, TE-R7.1, V2-R2.8, V2-R3.4_
+  - _Requirements: TE-R1.1–1.3, TE-R5.1, TE-R5.3–5.4, TE-R6.1, TE-R7.1, V2-R2.8, V2-R3.4_
   - _Design: TE-D§2, TE-D§3_
 
 - [ ] TE-T2 Document list with filters and Load more
