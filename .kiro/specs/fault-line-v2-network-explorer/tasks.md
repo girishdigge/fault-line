@@ -1,0 +1,313 @@
+# Implementation Plan — Fault Line V2: Network Explorer (NX)
+
+- **Programme phase:** V2.1.
+- **Entry gate:** V2-T0.5 (V2.0 gate) has passed.
+- **Conventions and Definition of Done:** see the parent `tasks.md` §Conventions. Paths are relative to the repository root.
+- **Task format:** Objective, Depends on, Scope / files, Acceptance, Tests, Completion evidence, `_Requirements_` and `_Design_`.
+
+- [ ] NX-T1 Client graph model, history, budget accounting, selection store and request channels
+  - **Objective:** Replace `web/src/explore/graph-state.ts` with the NX-D§6 model and the NX-D§7 request channels.
+  - **Depends on:** V2-T0.5.
+  - **Scope / files:**
+    - new: `web/src/explore/state/{model,history,budget,selection}.ts`, `web/src/explore/data/{client,queries}.ts`;
+    - `web/src/explore/ExplorerView.tsx` uses the new modules;
+    - `web/src/explore/graph-state.ts` is removed once nothing imports it.
+  - **Acceptance:**
+    - (a) Pure actions reconcile by key: a node or edge returned twice yields one record.
+    - (b) Paging is kept per group key.
+    - (c) `visualNodes = stored + groups` and `visualEdges = stored + connectors` are computed separately.
+    - (d) A refused action returns the reference-equal model and a `Refusal` with budget, current, projected, limit and options.
+    - (e) 50-step undo and redo.
+    - (f) A selection change never creates a new model.
+    - (g) Each channel aborts its own previous request and drops stale responses; requests on different channels never cancel each other (F-15).
+  - **Tests:** `tests/explore/model.test.ts`, `tests/explore/history.test.ts`, `tests/explore/budget.test.ts`, `tests/explore/channels.test.ts`. Existing `tests/e2e/explorer.spec.ts` updated only where module boundaries move test IDs.
+  - **Completion evidence:** Vitest output for the four files; e2e explorer spec output.
+  - _Requirements: NX-R4.2, NX-R4.4–4.6, NX-R8.1, NX-R8.3, V2-R5.4_
+  - _Design: NX-D§6.1, NX-D§6.2, NX-D§7_
+
+- [ ] NX-T2 Search v2: identifier detection, batched previews, truthful truncation, stored-key presets
+  - **Objective:** Implement NX-R1 on the server and in the search box.
+  - **Depends on:** V2-T0.5.
+  - **Scope / files:**
+    - `server/explore/search.ts` (new);
+    - `nx_search_<label>` and `nx_preview_<label>` templates in `server/explore/templates.ts`;
+    - the `search` route schema in `server/explore/routes.ts`;
+    - search DTOs in `shared/explore/core.ts`;
+    - `web/src/explore/panels/SearchBox.tsx`, and the presets in `web/src/explore/ExplorerView.tsx`.
+  - **Acceptance:**
+    - (a) Identifier detection per NX-R1.2.
+    - (b) Real-store hits:
+      - FEI `1025114` and DUNS `059140764` find n898;
+      - `0338-0049` finds the product;
+      - a three-segment NDC finds its package;
+      - a set ID and `setid@v` find the document and the version;
+      - `north cove` finds E-HELENE-2024.
+    - (c) Previews:
+      - computed by one batched query per returned entity type, with at most 2 executor calls per type;
+      - each preview row carries its relationship type, direction, neighbour label, meaning and the scope "all stored label versions";
+      - an executor failure gives FS-30 for that type.
+    - (d) Truncation shows FS-29 only. No numeric "more" count anywhere in the response or the UI.
+    - (e) Provenance: `template` lists the search and preview templates; `versionScope = ALL_STORED_VERSIONS`.
+    - (f) The North Cove preset opens n898 (F-01); no preset sends free text.
+    - (g) The empty state lists the searched fields and example formats.
+    - (h) Keyboard navigation and debounce/cancel work.
+  - **Tests:**
+    - `tests/explore/identifier.test.ts`;
+    - `tests/backend/search-v2.test.ts` (real store; uses an executor wrapper that counts calls and can inject a preview failure);
+    - `tests/e2e/explorer-search.spec.ts`.
+  - **Completion evidence:** test output; a table of measured search round trips (median of 5) appended to `docs/product-excellence/v2-performance-report.md`.
+  - _Requirements: NX-R1.1–1.7, NX-R2.1, NX-R14.1, V2-R3.4, V2-R5.1_
+  - _Design: NX-D§2, NX-D§3, NX-D§4_
+
+- [ ] NX-T3 Neighbourhood summary, facets, first-ring allocation and group pages (server)
+  - **Objective:** Implement the server side of NX-R3, plus the pure `allocateFirstRing()`.
+  - **Depends on:** NX-T2.
+  - **Scope / files:**
+    - `server/explore/neighbourhood.ts`;
+    - `shared/explore/neighbourhood.ts` (signature grammar, `allocateFirstRing`);
+    - the `nx_summary_*`, `nx_group_*` and count templates;
+    - the `neighbourhood` and `group` routes.
+  - **Acceptance:**
+    - (a) Summaries return ≤ 40 buckets in deterministic order, with `bucketsTruncated` derived from a sentinel row.
+    - (b) Real-store first rings equal the NX-D§6.3 table:
+      - n898: 9 buckets → 7 inline stored nodes + 6 groups = 13; 0 deferred; facet counts sum to 876;
+      - n889: 10 buckets → 2 inline + 8 groups = 10;
+      - n950: 33 buckets → 15 inline + 9 groups = 24; 18 deferred buckets (121 relationships);
+      - n888: 27 buckets → 23 inline + 1 group = 24; 18 deferred (91 relationships);
+      - n1146: 25 buckets → 24 inline; 1 deferred (1 relationship).
+    - (c) The synthetic 30-bucket case gives 24 groups and 6 deferred.
+    - (d) The Baxter manufacture group pages at n898 reach 165 unique declarations, with no duplicates.
+    - (e) Ingredient n33719 has one 627-member bucket; LabelVersion n5673 has a 230-member manufacture bucket (DECLARES →).
+    - (f) An invalid signature gives 400.
+    - (g) `versionScope = ALL_STORED_VERSIONS`; `registrationBasis = DECRS_2026_12_04` when a REGISTERED_BY bucket is present.
+  - **Tests:** `tests/backend/neighbourhood.test.ts` (real store), `tests/explore/signature.test.ts`, `tests/explore/first-ring.test.ts`.
+  - **Completion evidence:** test output; the measured summary and group-page latencies in the performance report.
+  - _Requirements: NX-R3.1–3.3, NX-R3.6, NX-R4.1, NX-R14.1, V2-R3.1–3.4, V2-R5.4_
+  - _Design: NX-D§3, NX-D§4, NX-D§6.3_
+
+- [ ] NX-T4 Grouped canvas: first ring, group nodes, connectors, More groups, page loading and placement
+  - **Objective:** Render the grouped neighbourhood and load group members without moving existing nodes.
+  - **Depends on:** NX-T1, NX-T3, DS-T5, DS-T6.
+  - **Scope / files:**
+    - `web/src/explore/canvas/{Canvas.tsx,nodes/GroupNode.tsx,edges/ConnectorEdge.tsx}`;
+    - `web/src/explore/layout/place.ts`;
+    - `web/src/explore/panels/{MoreGroups,StatusBar}.tsx`;
+    - removal of the `/api/explore/expand` route, its client consumer and its tests in `tests/backend/explore.test.ts` and `tests/e2e/explorer.spec.ts`, all in this task (Q-08).
+  - **Acceptance:**
+    - (a) n898 draws 14 visual node elements (8 stored including the focus, plus 6 groups) and 13 visual edge elements (7 stored, plus 6 connectors). The status line shows the four counts separately.
+    - (b) The initial zoom is ≥ 0.75, with card text ≥ 9 px on screen, at 1440×900 and 1280×720.
+    - (c) n950 draws 24 first-ring elements and "More groups (18)". Adding a deferred group reserves 1 node and 1 connector.
+    - (d) Loading a group page adds its members on an arc. Existing positions are deep-equal before and after. A fully loaded group is replaced by its members.
+    - (e) `+N` badges and the FS-17 banner are correct.
+    - (f) Groups and connectors never appear in evidence counts.
+  - **Tests:** `tests/e2e/explorer-groups.spec.ts` (real store), `tests/explore/place.test.ts`.
+  - **Completion evidence:** test output; screenshots (written to `test-results/`) of the n898, n889 and n950 initial views at both viewports.
+  - _Requirements: NX-R2.2, NX-R3.2–3.5, NX-R3.7, NX-R4.1–4.4, NX-R11.1–11.3, V2-R1.2, V2-R5.4_
+  - _Design: NX-D§6.2, NX-D§6.3, NX-D§8, NX-D§9_
+
+- [ ] NX-T5 Budget refusal UX, expand-next-level and replace-view
+  - **Objective:** Make the budget visible and safe.
+  - **Depends on:** NX-T4.
+  - **Scope / files:** `web/src/explore/panels/BudgetNotice.tsx`, `web/src/explore/state/budget.ts` integration, and the actions in `ExplorerView.tsx`.
+  - **Acceptance:**
+    - (a) A warning appears at 150 visual node elements.
+    - (b) At 250 visual node elements, or at 500 visual edge elements counting connectors, a load is refused before any mutation. Graph, positions and history are deep-equal after the refusal, and the notice names the budget and offers its options.
+    - (c) "Replace view with this neighbourhood" works and is undoable.
+    - (d) "Expand next level" adds summaries only when the projected total fits.
+  - **Tests:** `tests/e2e/explorer-budget.spec.ts` (real store: repeated Hospira group pages until the cap); `tests/explore/budget.test.ts` (edge budget with connectors).
+  - **Completion evidence:** test output; a screenshot of the refusal notice in `test-results/`.
+  - _Requirements: NX-R4.2–4.3, NX-R11.2, V2-R5.4_
+  - _Design: NX-D§6.2_
+
+- [ ] NX-T6 Inspector v2: node, edge and group, with provenance, scope, category and contextual actions
+  - **Objective:** Implement NX-R6 and NX-R14.
+  - **Depends on:** NX-T4.
+  - **Scope / files:**
+    - `web/src/explore/inspector/{NodeInspector,EdgeInspector,GroupInspector,PropertyTable,ProvenanceBlock}.tsx`;
+    - the `node/:key` degree summary and the new `edge/:key` route (`server/explore/routes.ts`, `server/explore/neighbourhood.ts`).
+  - **Acceptance:**
+    - (a) The property table distinguishes "not stored" from null, and labels date meanings.
+    - (b) Provenance shows route, templates, parameters, requestedAt, ms, version scope, registration basis and store hash, plus "also reached via".
+    - (c) Category labels: "Direct graph fact", and "External-source fact" for Shortage/Event nodes and FOR_PACKAGE/AFFECTED edges.
+    - (d) LabelVersion nodes show current or earlier stored version.
+    - (e) The edge inspector shows stored direction, meaning, endpoint evidence fields and FS-04/05/13 where applicable.
+    - (f) The group inspector shows FS-16 and a paged member list.
+    - (g) The degree table uses one cached `node/:key` call (F-14).
+  - **Tests:** `tests/e2e/explorer-inspector.spec.ts`; `tests/ui/inspector-v2.spec.ts` (mocked: null versus absent, missing dates, external-source element); `tests/backend/node-edge.test.ts`.
+  - **Completion evidence:** test output; inspector screenshots in `test-results/`.
+  - _Requirements: NX-R3.5, NX-R6.2–6.6, NX-R14.1–14.2, V2-R2.10_
+  - _Design: NX-D§3, NX-D§10_
+
+- [ ] NX-T7 Keyboard selection, shortcuts and announcements
+  - **Objective:** Make every graph action keyboard-operable.
+  - **Depends on:** NX-T4, DS-T7, DS-T9.
+  - **Scope / files:** the canvas key handler in `web/src/explore/canvas/Canvas.tsx`, `web/src/explore/a11y/announce.ts`, and the shortcut map shared with DS-T9.
+  - **Acceptance:**
+    - (a) Enter or Space on a focused node, edge or group opens the inspector (F-12); Esc clears.
+    - (b) Every NX-R12.1 shortcut performs its action.
+    - (c) The aria-live region announces load, path and error outcomes with counts.
+    - (d) The select-to-paint median is reported for the 250-node perf fixture (budget V2-R5.3).
+  - **Tests:** `tests/e2e/explorer-keyboard.spec.ts`; `tests/ui/graph-selection-perf.spec.ts` (render counts asserted, timing reported).
+  - **Completion evidence:** test output; the timing row in the performance report.
+  - _Requirements: NX-R6.1, NX-R12.1–12.2, V2-R6.1, V2-R5.3_
+  - _Design: NX-D§9_
+
+- [ ] NX-T8 Path modes, classification and path panel
+  - **Objective:** Implement NX-R5.
+  - **Depends on:** NX-T4, NX-T6.
+  - **Scope / files:**
+    - `server/explore/paths.ts`;
+    - the `nx_path_{manufacturing,declaration,evidence}` templates;
+    - the `path` route;
+    - `shared/explore/paths.ts`;
+    - `web/src/explore/panels/PathPanel.tsx`;
+    - the path highlight in `Canvas.tsx`.
+  - **Acceptance:**
+    - (a) The NX-D§12 path assertions pass on the real store.
+    - (b) Titles state the kind; the generic "Evidence path" title is removed (F-07).
+    - (c) Step statements FS-01/FS-25 (registration), FS-13 (event) and FS-15 (other operation) appear; FS-26 is always visible; FS-14 appears on no path.
+    - (d) Groups are not eligible as endpoints.
+    - (e) Responses and the panel label every path "Derived graph result — path". `versionScope = ALL_STORED_VERSIONS`.
+    - (f) Label-version steps show current or earlier status, plus both dates.
+    - (g) Added path elements reserve budget first and do not move existing nodes.
+  - **Tests:** `tests/explore/path-classify.test.ts`, `tests/backend/paths-v2.test.ts` (real store), `tests/e2e/explorer-paths.spec.ts`.
+  - **Completion evidence:** test output; path-panel screenshots for one example of each kind, in `test-results/`.
+  - _Requirements: NX-R5.1–5.9, V2-R2.3, V2-R2.10–2.11_
+  - _Design: NX-D§4, NX-D§5_
+
+- [ ] NX-T9 Hand-off API for other views and Guided integration
+  - **Objective:** One entry point, `openInExplorer({ focus, path?, origin })`, used by Concentration, Temporal and Guided, with Back returning to the origin.
+  - **Depends on:** NX-T8.
+  - **Scope / files:**
+    - `web/src/explore/handoff.ts` (new);
+    - view switching in `web/src/app/App.tsx`;
+    - an additive "Open in explorer" action in the Guided inspector (`web/src/inspector/Inspector.tsx`). Existing elements, test IDs and text are unchanged.
+  - **Acceptance:**
+    - (a) `focus` and `path` keys are validated against the key grammar; invalid keys show a notice and change nothing.
+    - (b) From the G1 inspector, the selected registry element opens in the explorer focused on the same store key, with origin "guided".
+    - (c) Back returns to Guided with the same investigation and selection.
+    - (d) Every existing Guided test passes without modification.
+    - (e) The hand-off records its origin in history.
+  - **Tests:** `tests/e2e/explorer-handoff.spec.ts` (real store); the full existing Guided suites.
+  - **Completion evidence:** test output, and the Guided suite counts (unchanged).
+  - _Requirements: NX-R2.1, NX-R8.3, NX-R15.1, V2-R1.1–1.2, V2-R8.2_
+  - _Design: NX-D§1, NX-D§6.1_
+
+- [ ] NX-T10 Filters, legend, find, hidden list, focus mode and history panel
+  - **Objective:** Implement NX-R7 and the remaining parts of NX-R8.
+  - **Depends on:** NX-T4.
+  - **Scope / files:** `web/src/explore/panels/{Filters,Legend,HiddenList,HistoryPanel}.tsx`, filter-signature handling in `state/model.ts`, and find-in-graph and focus mode in `ExplorerView.tsx`.
+  - **Acceptance:**
+    - (a) Filters show counts per type, and the status line shows the number hidden.
+    - (b) A relationship-type filter is passed to later summary and group requests, and paging is keyed by signature. Pure test: changing the filter never reuses an offset. E2E at n898: hiding AT leaves the registrant and the event visible; unhiding restores the AT groups with their loaded counts (F-02).
+    - (c) The legend lists stored relationship types and connectors separately.
+    - (d) Find selects and centres the match.
+    - (e) Hidden (n) supports Unhide and Unhide all (F-17).
+    - (f) The history panel restores a chosen step.
+    - (g) Focus mode toggles.
+  - **Tests:** `tests/e2e/explorer-filters.spec.ts`, `tests/explore/filters.test.ts`.
+  - **Completion evidence:** test output.
+  - _Requirements: NX-R7.1–7.6, NX-R8.1–8.4_
+  - _Design: NX-D§6.1_
+
+- [ ] NX-T11 Layouts: radial, the existing layered algorithm (LR/TB) and capped force; optional isolated Dagre comparison
+  - **Objective:** Deliver NX-R9 with the existing deterministic algorithms and no new dependency.
+  - **Depends on:** NX-T4.
+  - **Scope / files:**
+    - `web/src/explore/layout/{radial,layered,force}.ts`, split from the existing `web/src/explore/layout.ts` with behaviour preserved;
+    - the layout switch in `ExplorerView.tsx`;
+    - `tests/repo/dependencies.test.ts` (new).
+    - **Must not change:** `package.json`, `web/package.json` or `package-lock.json`.
+    - **Optional and non-blocking:** an isolated visual comparison of the existing layered layout against Dagre, run in a scratch directory outside the repository and never added to any repository `package.json`. It covers the real North Cove, Hospira and Fenwal, Inc. neighbourhoods, and measures edge crossings, directional readability, hierarchy clarity, stability under expansion and layout time. The result is written to `docs/product-excellence/v2-layout-comparison.md`. Dagre can be promoted only through a new owner-approved task and decision-log change (D-05).
+  - **Acceptance:**
+    - (a) Layouts are deterministic: identical inputs give identical positions.
+    - (b) A layout switch keeps selection, focus, filters and path.
+    - (c) Layered layouts follow stored direction (forward edge = rank + 1).
+    - (d) Force is refused above 250 visual node elements, with an explanation.
+    - (e) Layout times at 250 elements are ≤ 400 ms on the perf fixture (reported).
+    - (f) `tests/repo/dependencies.test.ts` asserts that the dependency lists in `package.json`, `web/package.json`, `server/package.json` and `shared/package.json` equal the approved baseline set, so no `@dagrejs/dagre`, `cytoscape`, `sigma` or `axe-core`.
+    - (g) If the optional comparison is run, its report is present. If it is not run, this is recorded as "not run". Either way this task is not blocked.
+  - **Tests:** `tests/explore/layout.test.ts`, `tests/e2e/explorer-layouts.spec.ts`, `tests/repo/dependencies.test.ts`.
+  - **Completion evidence:** test output; layout timings in the performance report; the comparison report, or a "not run" note.
+  - _Requirements: NX-R9.1–9.6, V2-R1.6, V2-R5.5_
+  - _Design: NX-D§8_
+
+- [ ] NX-T12 Viewport controls and minimap
+  - **Objective:** Implement NX-R10.
+  - **Depends on:** NX-T4.
+  - **Scope / files:** `web/src/explore/panels/ViewportControls.tsx` (new), viewport and minimap settings in `web/src/explore/canvas/Canvas.tsx`, and use of `motionDuration()` from DS-T8.
+  - **Acceptance:**
+    - (a) Fit all includes every drawn element.
+    - (b) Fit selection includes the selected element and its visible neighbours.
+    - (c) Centre selected keeps the zoom at ≥ 0.75 when possible.
+    - (d) +/− keys zoom, and arrow keys pan while the canvas is focused.
+    - (e) The minimap is pannable and zoomable, and draws groups dashed.
+    - (f) Under emulated reduced motion, every viewport call uses duration 0.
+    - (g) After any fit, no text renders below 9 px (LOD switches instead).
+  - **Tests:** `tests/e2e/explorer-viewport.spec.ts`.
+  - **Completion evidence:** test output.
+  - _Requirements: NX-R10.1–10.2, DS-R9.2, V2-R7.2_
+  - _Design: NX-D§9, DS-D§9_
+
+- [ ] NX-T13 List view (accessible alternative)
+  - **Objective:** Implement NX-R12.3.
+  - **Depends on:** NX-T6.
+  - **Scope / files:** `web/src/explore/a11y/ListView.tsx` (new), and the canvas/list toggle in `ExplorerView.tsx`.
+  - **Acceptance:**
+    - (a) Four tables: stored nodes, presentation groups (labelled "not a stored entity"), stored relationships, and presentation connectors (labelled "not a stored relationship").
+    - (b) The table row counts equal the status-line counts.
+    - (c) Selecting a row selects the element on the canvas and in the inspector, and the reverse.
+    - (d) Columns sort with `aria-sort`.
+    - (e) Each row has an accessible name.
+  - **Tests:** `tests/e2e/explorer-listview.spec.ts`.
+  - **Completion evidence:** test output.
+  - _Requirements: NX-R12.3, NX-R11.2, V2-R6.4_
+  - _Design: NX-D§11_
+
+- [ ] NX-T14 Loading, empty and error states; timeout handling
+  - **Objective:** Implement NX-R13 and the error parts of NX-R4.
+  - **Depends on:** NX-T4, DS-T8.
+  - **Scope / files:** DS state components inside the explorer panels, and the error mapping in `web/src/explore/data/client.ts`.
+  - **Acceptance:**
+    - (a) Each action shows progress that names its query.
+    - (b) `QUERY_TIMEOUT` and `QUERY_FAILED`, injected through the executor or the route mock, show code, message, Retry and Dismiss.
+    - (c) The graph is deep-equal before and after an error.
+    - (d) The empty explorer shows the search, the stored-key presets and the one-line explanation.
+  - **Tests:** `tests/backend/explore-errors.test.ts`, `tests/ui/explorer-errors.spec.ts`.
+  - **Completion evidence:** test output.
+  - _Requirements: NX-R4.6–4.7, NX-R13.1–13.2_
+  - _Design: NX-D§7_
+
+- [ ] NX-T15 V2.1 acceptance gate
+  - **Objective:** Decide whether V2.1 passes, using the parent gate procedure.
+  - **Depends on:** NX-T1–NX-T14, DS-T5–DS-T9.
+  - **Prerequisites:** every dependency is checked complete, with its completion evidence recorded.
+  - **Scope / files:**
+    - `docs/product-excellence/v2-gates.md` §V2.1;
+    - `docs/product-excellence/v2-performance-report.md` §V2.1;
+    - `docs/product-excellence/screenshots/v2/V2.1/`.
+  - **Checklist:** (each item recorded as pass/fail with its evidence)
+    1. Search: FEI 7- and 10-digit, DUNS, NDC, package NDC, set ID, label-version ID and event name all resolve; presets resolve to stored keys; truncation shows FS-29 only; previews come from batched queries (≤ 2 executor calls per type).
+    2. n898 opens with 14 visual nodes (8 stored + 6 groups) and 13 visual edges (7 stored + 6 connectors). The four counts are shown separately. Titles are ≥ 9 px at 1280×720 and 1440×900.
+    3. n950 shows 24 first-ring elements and "More groups (18)". Adding a deferred group respects the budget.
+    4. Group pages load each member once, and existing positions are unchanged.
+    5. Budget refusal at 250 nodes and 500 edges (connectors counted) leaves the graph unchanged.
+    6. The relationship-filter and paging reproduction (NX-T10 b) passes.
+    7. Mouse and keyboard selection open the node, edge and group inspectors. These show properties, direction, meaning, fixed statements, version scope, registration basis and provenance.
+    8. The NX-D§12 path results pass; titles state the kind; every path is labelled Derived graph result — path.
+    9. A layout switch keeps selection, focus, filters and path; layouts are deterministic; no new dependency (dependencies test).
+    10. Back and Forward work over 10 mixed actions; the history panel restores a step.
+    11. The partial banner, `+N` badges and More groups counts are correct; List view parity holds.
+    12. V2-R5.1, 5.3, 5.4, 5.5, 5.6 and 5.7 are measured and recorded, with pass/fail.
+    13. G1–G4 are unchanged.
+    14. The store hash is unchanged.
+  - **Commands:** per V2-D§15: build, lint, typecheck, `npm test`, `npm run test:e2e` and `bash scripts/clean-clone-test.sh --worktree`, with counts recorded.
+  - **Archive:** screenshots at 1280×720, 1440×900 and 1920×1080 of demo states 1–6 (acceptance strategy §4); the V2.1 performance table.
+  - **Store hash:** `sha256sum data/faultline.rl` before and after must equal `cc2b8fb9…1d0c`.
+  - **Gate record:** `docs/product-excellence/v2-gates.md` §V2.1, with the decision PASS or FAIL.
+  - **Blocks:** a FAIL blocks every V2.2 and V2.3 task (MC-T1, TE-T1 and their dependants). If item 12 fails on the interaction budgets, also record a D-02 review in the decision log before any further UI work.
+  - **Acceptance:** the decision is PASS only if every checklist item passes, every command passes and the hash is unchanged.
+  - **Tests:** the full suites run by the commands above. No new tests.
+  - **Completion evidence:** the gate record; the archived screenshots; the performance table.
+  - _Requirements: NX-R1–NX-R15, V2-R5.1–5.7, V2-R9.3–9.6_
+  - _Design: V2-D§15, NX-D§12_

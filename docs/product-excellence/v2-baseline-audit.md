@@ -1,6 +1,6 @@
 # V2 baseline audit
 
-Date: 2026-12-10. Scope: the live repository and running application. The earlier ZIP and transcripts were not used as evidence. Raw evidence lives in the workspace research directory `research/fault-line-v2/` (outside this repository):
+Date: 2026-12-10 (planning pass, HEAD `b46b158`). This is a historical baseline record. It was reviewed in the precision correction pass at HEAD `bbd7c81` (`v2-spec-correction-report.md`), which reconciled the finding register, specification paths and wording. Scope: the live repository and running application. The earlier ZIP and transcripts were not used as evidence. Raw evidence lives in the workspace research directory `research/fault-line-v2/` (outside this repository):
 - `_baseline/` holds the command logs;
 - `_audit/app-audit.json` and `_audit/shots/` hold the live-app checks;
 - `_audit/probe-*.log` holds the read-only store queries.
@@ -12,7 +12,7 @@ Date: 2026-12-10. Scope: the live repository and running application. The earlie
 | HEAD | `b46b158f0dde5652502d12283b8cf4611b4a1e66` ("plan v2"); previous `66927b1` "baseline audit" |
 | Working tree | Clean at the start. The baseline e2e run rewrote 5 archived screenshots under `docs/product-excellence/screenshots/` (F-19); they were restored with `git restore`, and the tree is clean again |
 | `.gitignore` | Committed. It includes the `.kiro/settings/mcp.json` and `STAGE7_EXECUTION_BACKLOG.md` entries |
-| Specs | `.kiro/specs/fault-line-workbench/` (workspace root, outside the git repository). The repository's own `.kiro/` holds only `settings/mcp.json.example` |
+| Specs | At the time of the audit: `.kiro/specs/fault-line-workbench/` at the workspace root (outside the git repository), and the repository's own `.kiro/` held only `settings/mcp.json.example`. Since the correction pass, the six V2 specs are canonical in this repository under `.kiro/specs/fault-line-v2*/`. Workspace-level symlinks point to them (D-19) |
 | Store | `data/faultline.rl`, SHA-256 `cc2b8fb9f42215d60639079a91c105d602d27ece9d3fe3b24e957c84bfd11d0c`, 2,969,600 bytes, 47,283 nodes, 83,085 relationships, Relate 1.5.0. Unchanged after every check in this audit |
 | `npm run build` | pass |
 | `npm run lint` | pass |
@@ -49,26 +49,46 @@ Date: 2026-12-10. Scope: the live repository and running application. The earlie
 | 8 | Temporal document pagination has no load-more | **Valid** (F-08) | The UI loads `temporalDocuments(0, 50)` only and has no Load more control, so only 50 of 200 documents are reachable. The API serves offset 150 correctly |
 | 9 | No sophisticated hub/cluster presentation | **Valid** (F-09, F-10) | Expansion order is by `type(r)`, so REGISTERED_BY comes last. North Cove's first page holds AFFECTED plus 49 AT edges, and the registrant appears only after 35 pages |
 
-## 4. Additional findings
-| ID | Finding | Type | Evidence |
-|---|---|---|---|
-| F-01 | Preset "North Cove establishment" searches `north cove`, which no stored name or address contains, so it returns "No entity matches". The site is stored as Baxter Healthcare Corporation, 65 Pitts Station Rd, Marion; "North Cove" occurs only in the Helene event name | Defect | `ExplorerView.tsx` line 15; `app-audit.json` `presetUiText`; `_audit/shots/F01-…png` |
-| F-10 | Hub context (registrant, event) sits behind pagination order | Defect | See observation 9 |
-| F-11 | No client-side visible-graph budget: repeated expansion accumulates without limit | Gap | `graph-state.ts` `mergeExpansion` has no cap |
-| F-12 | Keyboard: graph nodes are focusable, but Enter does not open the inspector | Defect (accessibility) | `app-audit.json`: `keyboardNodeFocusable: true`, `keyboardEnterOpensInspector: false` |
-| F-13 | React logs style-conflict errors (`border` vs `borderLeft` on node cards) during e2e runs | Defect (minor) | 4 `console.error` lines in `_baseline/e2e.log` |
-| F-14 | Each node selection makes the inspector call `expand(limit=1)`, which runs 3 queries, to get degree counts | Inefficiency | `Inspector.tsx` line 83 |
-| F-15 | One shared AbortController for all explorer actions: an expansion cancels an in-flight path search and vice versa | Design gap | `ExplorerView.tsx` line 38 |
-| F-16 | The server cannot interrupt a running Relate query. Cancellation is checked before and after, and the 5 s statement timeout bounds it | Limitation (documented) | `server/relate/store.ts` `runTemplate` |
-| F-17 | Hidden nodes cannot be listed or unhidden, except through Back | Gap | `graph-state.ts` `hide` |
-| F-18 | Temporal comparison covers manufacture declarations only, first versus last version; there are no property or product diffs | Gap | `service.ts` `temporal` |
-| F-19 | `tests/e2e/explorer.spec.ts` writes screenshots into the tracked `docs/product-excellence/screenshots/`, so every test run dirties the working tree | Defect (hygiene) | Observed in this audit (5 files rewritten, then restored) |
-| F-20 | No URL state: a reload loses the graph | Gap | No hash routing in `App.tsx` |
-| F-21 | FEI search is exact on the 10-digit stored form, so the commonly printed `1025114` does not match `0001025114` | Defect | `ex_search_establishment` uses `n.fei=$q` |
-| F-22 | Events are not searchable, although event names carry site names (for example "Baxter North Cove") | Gap | No `ex_search_event` template |
+## 4. Finding register (F-01…F-22)
+Each finding has exactly one ID. Observations 1–9 in §3 refer to these IDs. This table is the authoritative register. The fixing task is the V2 task that resolves the finding (`.kiro/specs/fault-line-v2*/tasks.md`). No finding was fixed during the planning or correction passes.
+
+| ID | Finding | Type | Evidence | Fixing task |
+|---|---|---|---|---|
+| F-01 | Preset "North Cove establishment" searches `north cove`. No stored name or address contains that text, so the search returns "No entity matches". The site is stored as Baxter Healthcare Corporation, 65 Pitts Station Rd, Marion. "North Cove" occurs only in the Helene event name | Defect | `ExplorerView.tsx` line 15; `app-audit.json` `presetUiText`; `_audit/shots/F01-…png` | NX-T2 |
+| F-02 | Pagination offset reused after a relationship filter change, so the registrant cannot be loaded (observation 5) | Defect | `ExplorerView.tsx` lines 74–78; audit reproduction | NX-T1, NX-T10 |
+| F-03 | Site-detail `totalLabelers` is derived from the capped list. The ranking total is correct: it uses a separate count. Today no wrong number is shown, because the data maximum is 10 labelers | Latent defect (site detail only) | `service.ts` line 102 | V2-T0.4, MC-T1 |
+| F-04 | Temporal document rows overflow (observation 3) | Defect (layout) | 50 / 50 rows overflow; `.fl-btn` unlayered | DS-T1, TE-T2 |
+| F-05 | Timeline date labels clipped (observation 4) | Defect (layout) | 4 texts outside the viewBox | TE-T3 |
+| F-06 | Node titles unreadable at the initial fit (observation 2) | Defect (readability) | 5.2 px at 1440×900, 4.3 px at 1280×720 | DS-T5, NX-T4 |
+| F-07 | Paths over general relationships carry a generic "Evidence path" title (observation 7) | Defect (evidence semantics) | `ex_path`; `Inspector.tsx` line 48 | NX-T8 |
+| F-08 | Temporal list has no Load more, so only 50 of 200 documents are reachable (observation 8) | Defect (missing control) | `TemporalView.tsx` line 33 | TE-T2 |
+| F-09 | Hub neighbourhoods explode into rings of identical cards (observation 1) | Gap (hub presentation) | `_audit/shots/F09-…png` | NX-T3, NX-T4 |
+| F-10 | Hub context (registrant, event) sits behind pagination order (observation 9) | Defect (ordering hides context) | First North Cove page: AFFECTED + 49 AT | NX-T3, NX-T4 |
+| F-11 | No client-side visible-graph budget: repeated expansion accumulates without limit | Gap | `graph-state.ts` `mergeExpansion` has no cap | NX-T1, NX-T5 |
+| F-12 | Keyboard: graph nodes are focusable, but Enter does not open the inspector | Defect (accessibility) | `app-audit.json`: `keyboardNodeFocusable: true`, `keyboardEnterOpensInspector: false` | NX-T7 |
+| F-13 | React logs style-conflict errors (`border` vs `borderLeft` on node cards) during e2e runs | Defect (minor) | 4 `console.error` lines in `_baseline/e2e.log` | V2-T0.4 |
+| F-14 | Each node selection makes the inspector call `expand(limit=1)`, which runs 3 queries, just to get degree counts | Inefficiency | `Inspector.tsx` line 83 | NX-T6 |
+| F-15 | One AbortController is shared by all explorer actions: an expansion cancels an in-flight path search, and vice versa | Design gap | `ExplorerView.tsx` line 38 | NX-T1 |
+| F-16 | The server cannot interrupt a running Relate query. Cancellation is checked before and after the query, and the 5 s statement timeout bounds it | Limitation (documented) | `server/relate/store.ts` `runTemplate` | Documented in NX-D§7; timeout UX in NX-T14 |
+| F-17 | Hidden nodes cannot be listed or unhidden, except through Back | Gap | `graph-state.ts` `hide` | NX-T10 |
+| F-18 | Temporal comparison covers manufacture declarations only, first version versus last; there are no property or product diffs | Gap | `service.ts` `temporal` | TE-T4 |
+| F-19 | `tests/e2e/explorer.spec.ts` writes screenshots into the tracked `docs/product-excellence/screenshots/`, so every e2e run dirties the working tree | Defect (test hygiene). A later code task fixes it. The test was not changed in the planning or correction passes | Observed in this audit: 5 files rewritten, then restored | V2-T0.4 (until then: V2-D§15 step 4) |
+| F-20 | No URL state: reloading the page loses the graph | Gap | No hash routing in `App.tsx` | IW-T5 |
+| F-21 | FEI search matches only the exact 10-digit stored form, so the commonly printed `1025114` does not find `0001025114` | Defect | `ex_search_establishment` uses `n.fei=$q` | NX-T2 |
+| F-22 | Events are not searchable, although event names carry site names (for example "Baxter North Cove") | Gap | No `ex_search_event` template | NX-T2 |
 
 ## 5. What is incomplete relative to the V2 brief (not defects)
 Grouped hub neighbourhoods; path kinds and modes; visible budgets; inspector provenance (which query brought an element in); labeler × site matrix; shared sites between two labelers; multi-site product list; temporal search, property diff and all-operations diff; snapshot mode inside the temporal view; workspace, evidence tray and brief; an accessible List view; a design-token system covering Guided.
 
 ## 6. Conclusion
-The vNext code is a sound base. It has bounded, typed, read-only queries that return real data and correct counts. V2 should **extend and refactor** it (V2-D§4), not replace it. The genuine defects (F-01, F-02, F-04, F-05, F-07, F-08, F-12, F-13, F-19, F-21) each have a fixing task in the V2 plan (`.kiro/specs/fault-line-v2*/tasks.md`).
+The vNext code is a sound base. It has bounded, typed, read-only queries that return real data and correct counts. V2 should **extend and refactor** it (V2-D§4), not replace it.
+
+| Type | Findings |
+|---|---|
+| Defects | F-01, F-02, F-04, F-05, F-06, F-07, F-08, F-10, F-12, F-13, F-19, F-21 |
+| Latent defect | F-03 |
+| Gaps | F-09, F-11, F-15, F-17, F-18, F-20, F-22 |
+| Inefficiency | F-14 |
+| Limitation (documented) | F-16 |
+
+Each finding has a fixing task in the register above.

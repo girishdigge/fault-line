@@ -1,0 +1,158 @@
+# Implementation Plan — Fault Line V2: Design System (DS)
+
+- **Phases:** DS-T1–DS-T4 are in **V2.0**; DS-T5–DS-T9 are in **V2.1** (they depend on the NX state model).
+- **Conventions and Definition of Done:** parent `tasks.md` §Conventions. Paths are relative to the repository root.
+- No task in this plan adds a dependency (V2-R1.6).
+
+- [ ] DS-T1 Token stylesheet and cascade layering
+  - **Objective:** Introduce the design tokens and move the explorer's `.fl-*` rules into `@layer components`, so that Tailwind utilities can override them (root cause of F-04).
+  - **Depends on:** V2-T0.1.
+  - **Scope / files:**
+    - `web/src/design/tokens.css` (new);
+    - `web/src/index.css`;
+    - `web/src/main.tsx` (imports `tokens.css`);
+    - literal colours in `web/src/explore/*.tsx`, replaced by tokens;
+    - `web/src/explore/visual.ts`, which stays the single graph style map.
+  - **Acceptance:**
+    - (a) The tokens of DS-D§2 exist as CSS custom properties.
+    - (b) The `.fl-*` rules sit inside `@layer components`.
+    - (c) In the temporal document list, every row has `scrollHeight ≤ clientHeight` (the F-04 reproduction).
+    - (d) The literal-colour check fails if a hex value is added in `web/src/` outside `tokens.css` and `visual.ts`, and passes on the result.
+    - (e) Every token pair in DS-D§2 meets its contrast threshold.
+    - (f) All Guided tests pass unchanged.
+  - **Tests:**
+    - `tests/ui/design-tokens.spec.ts`: computed style of a utility-overridden component;
+    - `tests/design/contrast.test.ts`;
+    - `tests/design/no-literal-colours.test.ts`.
+  - **Completion evidence:** test output; before and after screenshots of the temporal list, in `test-results/`.
+  - _Requirements: DS-R1.1, DS-R1.3–1.5, DS-R3.3_
+  - _Design: DS-D§2_
+
+- [ ] DS-T2 Core components and FixedStatement
+  - **Objective:** Build the DS-R3.1 component set.
+  - **Depends on:** DS-T1.
+  - **Scope / files:**
+    - `web/src/design/*.tsx` (one file per component) and `web/src/design/index.ts`;
+    - `web/src/design/FixedStatement.tsx`;
+    - `web/src/app/DesignSheet.tsx`, a dev-only route `#/design` that is rendered only when `import.meta.env.DEV` is set.
+  - **Acceptance:**
+    - (a) Each component renders default, hover, focus-visible, active, disabled and selected states (where they apply).
+    - (b) DataTable toggles `aria-sort`.
+    - (c) ListRow holds two lines with no overflow.
+    - (d) Every icon-only control has an accessible name.
+    - (e) FixedStatement renders the exact catalogue text as a single text node.
+    - (f) The production bundle contains no DesignSheet code.
+  - **Tests:**
+    - `tests/ui/design-components.spec.ts`: states, focus ring, and keyboard operation of Menu, Dialog, Tabs and ToggleGroup;
+    - an extended `tests/ui/bundle.test.ts`.
+  - **Completion evidence:** test output; component-sheet screenshots at 1440×900, in `test-results/`.
+  - _Requirements: DS-R3.1–3.5, DS-R10.1, V2-R2.15_
+  - _Design: DS-D§3, DS-D§8_
+
+- [ ] DS-T3 App shell, view tabs and responsive panels
+  - **Objective:** Build `AppShell`, with a persistent panel layout and drawers.
+  - **Depends on:** DS-T2.
+  - **Scope / files:**
+    - `web/src/app/AppShell.tsx` (new);
+    - `web/src/app/App.tsx`;
+    - header and store status;
+    - panel persistence under the `localStorage` key `fl.layout.v1`.
+  - **Acceptance:**
+    - (a) At 1280×720 the left rail starts collapsed and the canvas is ≥ 60 % of the viewport width.
+    - (b) No horizontal page scroll at any of the three viewports.
+    - (c) Panels below their minimum width become drawers.
+    - (d) The layout persists, and "Reset layout" restores it.
+    - (e) Store status shows the hash prefix, counts and Relate version.
+    - (f) All existing tests pass unchanged.
+  - **Tests:** `tests/ui/shell-v2.spec.ts`; the full existing `tests/ui` and `tests/e2e` suites.
+  - **Completion evidence:** test output with suite counts; screenshots at the three viewports, in `test-results/`.
+  - _Requirements: DS-R4.1–4.6, V2-R1.2, V2-R8.1, V2-R8.3_
+  - _Design: DS-D§4_
+
+- [ ] DS-T4 Guided view re-theme (visual only)
+  - **Objective:** Apply the tokens to the Guided panes and graph (D-17).
+  - **Depends on:** DS-T3.
+  - **Scope / files:** class and token changes only, in `web/src/app/Panes.tsx`, `web/src/panels/*`, `web/src/graph/*`, `web/src/inspector/*`, `web/src/products/*` and `web/src/trace/*`.
+  - **Acceptance:**
+    - (a) Every Guided `data-testid`, string and figure is unchanged; existing Guided tests pass without edits.
+    - (b) G1 still has 11 nodes, 13 edges and 4 paths.
+    - (c) Contrast thresholds are met on Guided surfaces, checked by computed-style sampling.
+    - (d) Archived screenshots are not changed; V2-T0.5 archives them.
+  - **Tests:** existing `tests/ui/*`, `tests/e2e/ui-guided.spec.ts` and `tests/e2e/relate-clarity.spec.ts`; new `tests/ui/guided-theme.spec.ts`.
+  - **Completion evidence:** test output with Guided suite counts; before and after screenshots of G1–G4, in `test-results/`.
+  - _Requirements: DS-R1.2, V2-R1.1, V2-R1.8_
+  - _Design: DS-D§4_
+
+- [ ] DS-T5 Graph node grammar and level of detail
+  - **Objective:** Node components for the 10 entity types plus the group node, with card, pill and dot levels of detail (LOD).
+  - **Depends on:** DS-T1, NX-T1.
+  - **Scope / files:** `web/src/explore/canvas/nodes/*.tsx` and `web/src/explore/canvas/lod.ts`.
+  - **Acceptance:**
+    - (a) LOD switches at zoom 0.75 and 0.40.
+    - (b) Text sizes follow DS-D§5.2: at the card threshold, computed font size × zoom ≥ 9 px for every card text element; at 0.40, pill text ≥ 9 px.
+    - (c) Node positions and box sizes are unchanged by an LOD switch.
+    - (d) A node component re-renders at most once per threshold crossing (dev render counter).
+    - (e) The group node is dashed, shows "GROUP" and has no solid accent stripe.
+    - (f) The Declaration card shows its operation, and labeler → product when known.
+    - (g) The LabelVersion card shows "current" or "earlier stored version".
+  - **Tests:** `tests/explore/lod.test.ts`; `tests/ui/graph-lod.spec.ts` (mocked graph).
+  - **Completion evidence:** test output; screenshots at three zoom levels, in `test-results/`.
+  - _Requirements: DS-R2.2, DS-R5.1–5.5, DS-R6.1–6.4, NX-R2.4_
+  - _Design: DS-D§5.1, DS-D§5.2, DS-D§6_
+
+- [ ] DS-T6 Edge grammar, presentation connectors and the generated legend
+  - **Objective:** Category dash patterns, a distinct connector style, and a legend built from the visible graph.
+  - **Depends on:** DS-T5.
+  - **Scope / files:** `web/src/explore/canvas/edges/*.tsx` (including `ConnectorEdge.tsx`) and `web/src/explore/panels/Legend.tsx`.
+  - **Acceptance:**
+    - (a) Category dash patterns follow DS-D§5.3.
+    - (b) The connector's accessible name contains "presentation connector".
+    - (c) The legend lists exactly the visible stored types, and lists connectors separately.
+    - (d) Edge labels show when there are ≤ 30 edges, or the edge is selected, adjacent, hovered or on the path.
+    - (e) Edge labels are hidden below zoom 0.75 unless selected, hovered or on the path.
+  - **Tests:** `tests/explore/legend.test.ts`; `tests/ui/graph-edges.spec.ts`.
+  - **Completion evidence:** test output.
+  - _Requirements: DS-R7.1–7.5_
+  - _Design: DS-D§5.3_
+
+- [ ] DS-T7 Selection and dimming without whole-graph re-render
+  - **Objective:** Implement the stable-object and className selection of DS-D§7.
+  - **Depends on:** DS-T5, NX-T1.
+  - **Scope / files:**
+    - `web/src/explore/canvas/Canvas.tsx`;
+    - CSS rules in `web/src/design/graph.css`;
+    - a perf fixture copied from `research/fault-line-v2/_bench/fixtures/real-fenwal-bfs-250.json` to `tests/fixtures/perf/real-fenwal-bfs-250.json` (real data, read-only copy).
+  - **Acceptance:**
+    - (a) With 250 visual node elements, a selection re-renders ≤ (degree + 2) node components (dev render counter).
+    - (b) The select-to-paint median is ≤ 100 ms at 1440×900 on the perf fixture (V2-R5.3).
+    - (c) If (b) fails, this task is blocked and a D-02 review entry is recorded before further UI work.
+  - **Tests:** `tests/ui/graph-selection-perf.spec.ts` (render counts are asserted; timing is reported).
+  - **Completion evidence:** the timing table in `docs/product-excellence/v2-performance-report.md`.
+  - _Requirements: DS-R6.4, V2-R5.3_
+  - _Design: DS-D§7_
+
+- [ ] DS-T8 State components and reduced motion
+  - **Objective:** Skeleton, EmptyState, ErrorBanner, PartialBanner and NoPath, plus the `motionDuration()` helper.
+  - **Depends on:** DS-T2.
+  - **Scope / files:** `web/src/design/{Skeleton,EmptyState,ErrorBanner,PartialBanner,NoPath}.tsx` and `web/src/design/motion.ts`. This task covers every explorer data region; the MC and TE tasks adopt the same components.
+  - **Acceptance:**
+    - (a) Every explorer data region renders loading, empty, partial and error states using these components.
+    - (b) PartialBanner renders FS-17, and NoPath renders FS-14.
+    - (c) Under emulated reduced motion, every `fitView`, `setCenter` and `setViewport` call uses duration 0.
+  - **Tests:** `tests/ui/states.spec.ts`; `tests/ui/reduced-motion-v2.spec.ts`.
+  - **Completion evidence:** test output.
+  - _Requirements: DS-R8.1–8.3, DS-R9.1–9.2_
+  - _Design: DS-D§8, DS-D§9_
+
+- [ ] DS-T9 Shortcut dialog and focus audit
+  - **Objective:** The `?` shortcut dialog and a focus-visibility audit across views.
+  - **Depends on:** DS-T3.
+  - **Scope / files:** `web/src/design/ShortcutDialog.tsx` and the shell key handler in `web/src/app/AppShell.tsx`.
+  - **Acceptance:**
+    - (a) `?` opens a dialog that lists the NX-R12.1 shortcuts.
+    - (b) Tab order reaches every control in the shell and the explorer.
+    - (c) Every focused control shows a ring with ≥ 3:1 contrast (computed).
+  - **Tests:** `tests/ui/keyboard-v2.spec.ts`.
+  - **Completion evidence:** test output.
+  - _Requirements: DS-R10.1–10.2, V2-R6.1–6.2_
+  - _Design: DS-D§9_
