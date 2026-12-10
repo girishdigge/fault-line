@@ -6,7 +6,7 @@ import { exploreRoutes } from "../../server/explore/routes.js";
 import { EXPLORE_TEMPLATES } from "../../server/explore/templates.js";
 import { openStore, EXPECTED_SHA256 } from "../../server/relate/store.js";
 import { TEMPLATES } from "../../server/tools/templates.js";
-import type { ConcentrationResponse, ExpandResponse, PathResponse, SearchResponse, TemporalResponse } from "../../shared/explore.js";
+import type { ConcentrationResponse, ExpandResponse, PathResponse, SearchResponse, SiteDetailResponse, TemporalResponse } from "../../shared/explore.js";
 const app = exploreRoutes();
 const get = async <T>(path: string): Promise<{ status: number; body: T }> => {
   const r = await app.request(path);
@@ -79,6 +79,18 @@ describe("explorer API (real store)", () => {
     expect(Object.keys(c.body.grains)).toContain("productNdcs");
     const sorted = c.body.rows.map((r) => r.labelers);
     expect(sorted).toEqual([...sorted].sort((a, b) => b - a));
+  });
+  it("site detail reports the labeler total from a count template, not from the capped list (F-03)", async () => {
+    const one = await get<SiteDetailResponse>("/site?id=n898&limit=1");
+    expect(one.status).toBe(200);
+    expect(one.body.labelers).toHaveLength(1);
+    expect(one.body.totalLabelers).toBe(2);
+    expect(one.body.truncated).toBe(true);
+    expect(one.body.provenance.template).toEqual(["ex_node", "ex_site_labelers", "ex_site_labelers_count"]);
+    const all = await get<SiteDetailResponse>("/site?id=n898&limit=25");
+    expect(all.body.labelers.map((l) => l.labeler.title)).toEqual(["Baxter Healthcare Corporation", "Fenwal, Inc."]);
+    expect(all.body.totalLabelers).toBe(2);
+    expect(all.body.truncated).toBe(false);
   });
   it("lists two-version documents and compares versions with separate dates", async () => {
     const list = await get<{ documents: { setid: string }[] }>("/temporal/documents?limit=5");

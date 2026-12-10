@@ -115,7 +115,7 @@ describe("vNext explore routes on the real store: scope, basis and full provenan
     { name: "expand-product", path: "/expand?id=n7431", route: "/api/explore/expand", scope: "ALL_STORED_VERSIONS", basis: "NOT_INCLUDED", template: ["ex_node", "ex_expand", "ex_expand_count", "ex_degree"], params: { id: "n7431", rels: [], dir: "any", offset: 0, limit: 25 }, counts: true },
     { name: "path", path: "/path?from=n871&to=n1159", route: "/api/explore/path", scope: "ALL_STORED_VERSIONS", basis: "DECRS_2026_12_04", template: ["ex_node", "ex_path"], params: { from: "n871", to: "n1159" }, counts: false },
     { name: "concentration", path: "/concentration", route: "/api/explore/concentration", scope: "CURRENT", basis: "DECRS_2026_12_04", template: ["ex_conc_total", "ex_conc_rank"], params: { offset: 0, limit: 20 }, counts: true },
-    { name: "site", path: "/site?id=n898", route: "/api/explore/site", scope: "CURRENT", basis: "NOT_INCLUDED", template: ["ex_node", "ex_site_labelers"], params: { id: "n898", limit: 25 }, counts: true },
+    { name: "site", path: "/site?id=n898", route: "/api/explore/site", scope: "CURRENT", basis: "NOT_INCLUDED", template: ["ex_node", "ex_site_labelers", "ex_site_labelers_count"], params: { id: "n898", limit: 25 }, counts: true },
     { name: "temporal-documents", path: "/temporal/documents", route: "/api/explore/temporal/documents", scope: "ALL_STORED_VERSIONS", basis: "NOT_INCLUDED", template: "ex_temporal_docs", params: { offset: 0, limit: 25 }, counts: true },
     { name: "node", path: "/node/n898", route: "/api/explore/node/:id", scope: "NOT_APPLICABLE", basis: "NOT_INCLUDED", template: "ex_node", params: { id: "n898" }, counts: false },
   ];

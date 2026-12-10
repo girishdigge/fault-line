@@ -61,7 +61,7 @@ const GRAINS = {
   site: {
     "labelers[].labelVersionRows": "distinct current label versions from this labeler that declare the site as a manufacture location",
     "labelers[].productNdcs": "distinct product NDCs linked to those manufacture declarations",
-    totalLabelers: "labelers returned in this response (at most the limit; see truncated)",
+    totalLabelers: "distinct labeler organizations on current label versions that declare the site as a manufacture location (count template; not limited by the page)",
   },
   temporalDocuments: { "documents[].versions": "stored label versions of the document (set ID)" },
   temporal: { "versions[].sites[].productNdcs": "distinct product NDCs linked to the site's manufacture declarations in that label version" },
@@ -166,10 +166,13 @@ export function createExploreService(exec: Exec = runTemplate, storeSha256: () =
       const establishment = await fetchNode(ctx, a.id);
       if (establishment.label !== "Establishment") throw new ExploreError(400, "INVALID_REQUEST", "entity is not an establishment", [{ path: "id", message: "entity is not an establishment" }]);
       const { rows, meta } = await run(ctx, "ex_site_labelers", { id: idNum(a.id), lim: a.limit + 1 });
+      // F-03: the total comes from a count template over the same match, never from the capped list.
+      const count = await run(ctx, "ex_site_labelers_count", { id: idNum(a.id) });
       const labelers = rows.slice(0, a.limit).filter((r) => r["o"]).map((r) => ({ labeler: toNode(r["o"]), labelVersionRows: Number(r["lvs"]), productNdcs: Number(r["ndcs"]) }));
+      const totalLabelers = Number(count.rows[0]?.["c"] ?? 0);
       // Labelers are reached through LABELED_BY; no registrant is returned. Identity properties of the site do not count.
       const provenance = ctx.rec.provenance({ route: ROUTES.site, params: { ...a }, storeSha256: storeSha256(), versionScope: "CURRENT", content: returnedRegistrationContent({}), grains: GRAINS.site });
-      return { establishment, labelers, totalLabelers: labelers.length, truncated: rows.length > a.limit, caveats: ["Labelers are listed from current label versions that declare this site as a manufacture location."], meta, provenance };
+      return { establishment, labelers, totalLabelers, truncated: labelers.length < totalLabelers, caveats: ["Labelers are listed from current label versions that declare this site as a manufacture location."], meta, provenance };
     },
     async temporalDocuments(a: z.infer<typeof TemporalListQuery>, signal: AbortSignal): Promise<TemporalDocumentsResponse> {
       const ctx = ctxOf(signal);

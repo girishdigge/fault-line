@@ -11,11 +11,20 @@ const hid = { opacity: 0, width: 4, height: 4, minWidth: 0, minHeight: 0, border
 const NodeCard = memo(function NodeCard({ data }: NodeProps<Node<ND, "ent">>) {
   const s = NODE_STYLE[data.n.label];
   const Icon = s.icon;
+  // Border as longhands only (F-13): React warns when a shorthand (border) and an overlapping side (borderLeft) are both set.
+  const w = data.selected ? 2 : 1;
+  const c = data.selected ? "#2dd4bf" : data.onPath ? "#f5b84a" : "#2a3b4e";
   return (
     <div
       data-testid="x-node" data-key={data.n.key} data-label={data.n.label} data-selected={data.selected} data-dim={data.dim}
       className="flex items-center gap-2 rounded-lg border px-2 text-left transition-opacity"
-      style={{ width: NODE_W, height: NODE_H, background: "#111a24", border: `${data.selected ? 2 : 1}px solid ${data.selected ? "#2dd4bf" : data.onPath ? "#f5b84a" : "#2a3b4e"}`, opacity: data.dim ? 0.28 : 1, boxShadow: data.selected ? "0 0 0 3px rgba(45,212,191,.2)" : "none", borderLeft: `4px solid ${s.color}` }}
+      style={{
+        width: NODE_W, height: NODE_H, background: "#111a24",
+        borderTopStyle: "solid", borderRightStyle: "solid", borderBottomStyle: "solid", borderLeftStyle: "solid",
+        borderTopWidth: w, borderRightWidth: w, borderBottomWidth: w, borderLeftWidth: 4,
+        borderTopColor: c, borderRightColor: c, borderBottomColor: c, borderLeftColor: s.color,
+        opacity: data.dim ? 0.28 : 1, boxShadow: data.selected ? "0 0 0 3px rgba(45,212,191,.2)" : "none",
+      }}
     >
       <Handle type="target" position={Position.Left} isConnectable={false} style={hid} />
       <Handle type="source" position={Position.Right} isConnectable={false} style={hid} />

@@ -21,6 +21,9 @@ export const EXPLORE_TEMPLATES = {
     "MATCH (e:Establishment)<-[:AT]-(d:Declaration {operation:'manufacture'})<-[:DECLARES]-(lv:LabelVersion {is_current:true}) OPTIONAL MATCH (lv)-[:LABELED_BY]->(o:Organization) OPTIONAL MATCH (d)-[:FOR]->(p:Product) WITH e, count(DISTINCT o) AS labelers, count(DISTINCT lv) AS lvs, count(DISTINCT d) AS decls, count(DISTINCT p) AS ndcs OPTIONAL MATCH (e)-[:REGISTERED_BY]->(r:Organization) RETURN e, labelers, lvs, decls, ndcs, r.name AS registrant ORDER BY labelers DESC, ndcs DESC, id(e) SKIP $skip LIMIT $lim",
   ex_site_labelers:
     "MATCH (e:Establishment) WHERE id(e)=$id MATCH (e)<-[:AT]-(d:Declaration {operation:'manufacture'})<-[:DECLARES]-(lv:LabelVersion {is_current:true}) OPTIONAL MATCH (lv)-[:LABELED_BY]->(o:Organization) OPTIONAL MATCH (d)-[:FOR]->(p:Product) RETURN o, count(DISTINCT lv) AS lvs, count(DISTINCT p) AS ndcs ORDER BY lvs DESC, id(o) LIMIT $lim",
+  // Total for ex_site_labelers (F-03, V2-R3.3): the same match, counting distinct labeler organizations (null labelers are not counted).
+  ex_site_labelers_count:
+    "MATCH (e:Establishment) WHERE id(e)=$id MATCH (e)<-[:AT]-(d:Declaration {operation:'manufacture'})<-[:DECLARES]-(lv:LabelVersion {is_current:true}) OPTIONAL MATCH (lv)-[:LABELED_BY]->(o:Organization) RETURN count(DISTINCT o) AS c",
   ex_temporal_docs:
     "MATCH (doc:SPLDocument)-[:HAS_VERSION]->(lv:LabelVersion) WITH doc, count(lv) AS n WHERE n>1 OPTIONAL MATCH (doc)-[:HAS_VERSION]->(cur:LabelVersion {is_current:true}) OPTIONAL MATCH (cur)-[:LABELED_BY]->(o:Organization) OPTIONAL MATCH (cur)-[:LISTS]->(p:Product) RETURN id(doc) AS docId, doc.setid AS setid, n, o.name AS labeler, min(p.name) AS product ORDER BY setid SKIP $skip LIMIT $lim",
   ex_temporal_versions:

@@ -1,18 +1,32 @@
 /// <reference lib="dom" />
-// Explorer e2e: Vite UI, real read-only store behind the loopback stack. No mocks, no key. Also captures the demo screenshots.
+// Explorer e2e: Vite UI, real read-only store behind the loopback stack. No mocks, no key.
+// Screenshots go to test-results/explorer/ (ignored test output, F-19). The archive in docs/product-excellence/screenshots/
+// changes only in gate tasks (V2-R9.7).
+import { mkdirSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { EXPECTED_SHA256, openRealStore, startStack, storeHash, type Stack } from "./stack.js";
+import { EXPECTED_SHA256, openRealStore, ROOT, startStack, storeHash, type Stack } from "./stack.js";
 let stack: Stack;
-const SHOTS = "docs/product-excellence/screenshots";
+const SHOTS = `${ROOT}test-results/explorer`;
+/** Browser console errors and uncaught page errors of the current test (F-13: none may come from the explore components). */
+let consoleErrors: string[] = [];
 test.beforeAll(async () => {
+  mkdirSync(SHOTS, { recursive: true });
   await openRealStore();
   stack = await startStack();
+});
+test.beforeEach(() => {
+  consoleErrors = [];
+});
+test.afterEach(() => {
+  expect(consoleErrors, "browser console errors during the explorer flow").toEqual([]);
 });
 test.afterAll(async () => {
   await stack.close();
   expect(storeHash()).toBe(EXPECTED_SHA256);
 });
 async function connect(page: Page): Promise<void> {
+  page.on("console", (m) => { if (m.type() === "error") consoleErrors.push(m.text()); });
+  page.on("pageerror", (e) => consoleErrors.push(`pageerror: ${e.message}`));
   await page.route("**/api/**", async (route) => {
     const u = new URL(route.request().url());
     await route.fulfill({ response: await route.fetch({ url: `${stack.base}${u.pathname}${u.search}` }) });
