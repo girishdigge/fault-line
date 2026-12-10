@@ -9,6 +9,6 @@
 | Image | State | SHA-256 |
 |---|---|---|
 | G1-before-1440x900.png | G1: graph fixture `tests/fixtures/graph-g1.json` (11 nodes, 13 edges, 4 evidence paths) shown in the Guided view | 734a7540f38d4ea140855e0632ff531ba82bec866d431df3a8ad27fecb757e7f |
-| G2-before-1440x900.png | G2: guided investigation G2 (North Cove declared exposure), graphless run state | 16c4ddfade236f8e9815a5cba11f14284b28861747a65a2725a1d9b406e10c60 |
-| G3-before-1440x900.png | G3: guided investigation G3 (site-exclusion scenario), graphless run state | bc6b8f6db5e39289a20d6e02d7b93d6d8497cd920aad86f040a7ac5d8ffb0bb6 |
-| G4-before-1440x900.png | G4: guided investigation G4 (what changed since the snapshot), graphless run state | fb8918c30cb12deaa02b1aa26152f8b5e7bab98914791810c19ba66f14f26353 |
+| G2-before-1440x900.png | G2: graphless run state (verified by the capture harness) | 16c4ddfade236f8e9815a5cba11f14284b28861747a65a2725a1d9b406e10c60 |
+| G3-before-1440x900.png | G3: graphless run state (verified by the capture harness) | bc6b8f6db5e39289a20d6e02d7b93d6d8497cd920aad86f040a7ac5d8ffb0bb6 |
+| G4-before-1440x900.png | G4: graphless run state (verified by the capture harness) | fb8918c30cb12deaa02b1aa26152f8b5e7bab98914791810c19ba66f14f26353 |
