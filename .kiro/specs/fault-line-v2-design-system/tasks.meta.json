@@ -22,6 +22,18 @@
         "chatSessionId": "sess_84f59369-455c-4eb3-8488-8960d40f72c4",
         "timestamp": 1796904985486
       }
+    ],
+    "DS-T2 Core components and FixedStatement": [
+      {
+        "executionId": "43cc0679-55bc-4e33-bf83-5950e6f035a9",
+        "chatSessionId": "sess_063d9488-22d6-475c-a1b3-c27645a8c104",
+        "timestamp": 1796909283148
+      },
+      {
+        "executionId": "43cc0679-55bc-4e33-bf83-5950e6f035a9",
+        "chatSessionId": "sess_063d9488-22d6-475c-a1b3-c27645a8c104",
+        "timestamp": 1796909740784
+      }
     ]
   }
 }

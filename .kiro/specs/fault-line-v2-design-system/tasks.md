@@ -28,7 +28,7 @@
   - _Requirements: DS-R1.1, DS-R1.3–1.5, DS-R3.3_
   - _Design: DS-D§2_
 
-- [ ] DS-T2 Core components and FixedStatement
+- [x] DS-T2 Core components and FixedStatement
   - **Objective:** Build the DS-R3.1 component set.
   - **Depends on:** DS-T1.
   - **Scope / files:**

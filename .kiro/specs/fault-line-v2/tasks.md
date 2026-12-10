@@ -94,7 +94,7 @@ graph LR
 The full dependency lists are in each task's **Depends on** field. This map is a summary. The correction report records the acyclicity and phase-order validation.
 
 ## Phase V2.0 — Foundation and design system
-- [ ] V2-T0.1 Baseline re-verification
+- [x] V2-T0.1 Baseline re-verification
   - **Objective:** Re-record the baseline before any code change.
   - **Depends on:** none. Requires the owner's V2.0 start decision.
   - **Scope / files:** `docs/product-excellence/v2-gates.md` (new), section §V2.0-start. No source change.
@@ -109,7 +109,7 @@ The full dependency lists are in each task's **Depends on** field. This map is a
   - _Requirements: V2-R1.1, V2-R1.4, V2-R9.3–9.5, V2-R9.7_
   - _Design: V2-D§15_
 
-- [ ] V2-T0.2 Shared provenance DTO, version scope, error model and hash-scoped cache
+- [x] V2-T0.2 Shared provenance DTO, version scope, error model and hash-scoped cache
   - **Objective:** Create the shared contracts, and add full provenance to the vNext responses without breaking their tests.
   - **Depends on:** V2-T0.1.
   - **Scope / files:**
@@ -138,7 +138,7 @@ The full dependency lists are in each task's **Depends on** field. This map is a
   - _Requirements: V2-R2.2, V2-R2.8, V2-R2.14, V2-R3.1–3.8_
   - _Design: V2-D§5, V2-D§6, V2-D§7, V2-D§8_
 
-- [ ] V2-T0.3 Fixed-statement catalogue and exact-allowlist wording test
+- [x] V2-T0.3 Fixed-statement catalogue and exact-allowlist wording test
   - **Objective:** Define the V2-D§13 catalogue in code, replace paraphrased vNext caveats with catalogue constants, and add the wording test.
   - **Depends on:** V2-T0.1.
   - **Scope / files:**
@@ -159,7 +159,7 @@ The full dependency lists are in each task's **Depends on** field. This map is a
   - _Requirements: V2-R2.1, V2-R2.15, V2-R9.8, TE-R9.2_
   - _Design: V2-D§13_
 
-- [ ] V2-T0.4 vNext hygiene fixes (F-03, F-13, F-19)
+- [x] V2-T0.4 vNext hygiene fixes (F-03, F-13, F-19)
   - **Objective:** Fix three baseline defects that do not depend on V2 design.
   - **Depends on:** V2-T0.1.
   - **Scope / files:**

@@ -1,6 +1,6 @@
 import { MotionConfig } from "motion/react";
 import { Group, Panel, Separator } from "react-resizable-panels";
-import { useState } from "react";
+import { lazy, Suspense, useState, useSyncExternalStore } from "react";
 import { Toaster } from "sonner";
 import { ConcentrationView } from "../explore/ConcentrationView";
 import { ExplorerView } from "../explore/ExplorerView";
@@ -37,7 +37,7 @@ function Header({ view, setView }: { view: View; setView: (v: View) => void }) {
   );
 }
 
-export function App() {
+function Shell() {
   const [view, setView] = useState<View>("guided");
   const [openKey, setOpenKey] = useState<string | null>(null);
   const openInExplorer = (key: string) => { setOpenKey(key); setView("explorer"); };
@@ -67,4 +67,13 @@ export function App() {
       </div>
     </MotionConfig>
   );
+}
+
+// Dev-only component sheet at #/design. The condition is statically false in production, so the import is removed.
+const DesignSheet = import.meta.env.DEV ? lazy(() => import("./DesignSheet")) : null;
+const subscribeHash = (cb: () => void) => { window.addEventListener("hashchange", cb); return () => window.removeEventListener("hashchange", cb); };
+export function App() {
+  const hash = useSyncExternalStore(subscribeHash, () => window.location.hash, () => "");
+  if (DesignSheet && hash === "#/design") return <Suspense fallback={null}><DesignSheet /></Suspense>;
+  return <Shell />;
 }

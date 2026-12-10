@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { App } from "./app/App";
 import "./design/tokens.css";
 import "./index.css";
+import "./design/components.css";
 import { acceptMessage } from "./lib/sse";
 import { getState } from "./lib/store";
 

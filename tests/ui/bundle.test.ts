@@ -38,3 +38,13 @@ describe("S-03 bundle scan", () => {
     expect(files.map((f) => readFileSync(f, "utf8")).join("\n")).not.toContain("__faultLine");
   });
 });
+// DS-T2(f): the dev-only component sheet (route #/design) and its markers are absent from the production bundle.
+describe("DS-T2 production bundle", () => {
+  it("contains no DesignSheet code", () => {
+    const text = files.filter((f) => f.endsWith(".js") || f.endsWith(".css")).map((f) => readFileSync(f, "utf8")).join("\n");
+    expect(text).not.toContain("design-sheet");
+    expect(text).not.toContain("Design system component sheet");
+    expect(text).not.toContain("#/design");
+    expect(files.some((f) => /DesignSheet/i.test(f))).toBe(false);
+  });
+});
