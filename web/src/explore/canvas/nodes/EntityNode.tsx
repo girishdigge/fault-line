@@ -7,7 +7,7 @@ import { FONT } from "../lod";
 import { cardText, type NodeContext } from "./content";
 import { Frame, useLod, useRenderCount } from "./Frame";
 export interface EntityData extends Record<string, unknown> {
-  n: ExploreNode; dim: boolean; selected: boolean; hover: boolean; onPath: boolean; more: number | null; ctx?: NodeContext | undefined;
+  n: ExploreNode; selected: boolean; hover: boolean; onPath: boolean; more: number | null; ctx?: NodeContext | undefined;
 }
 export type EntityFlowNode = Node<EntityData, "ent">;
 export const EntityNode = memo(function EntityNode({ id, data }: NodeProps<EntityFlowNode>) {
@@ -18,7 +18,7 @@ export const EntityNode = memo(function EntityNode({ id, data }: NodeProps<Entit
   const t = cardText(data.n, data.ctx);
   const attrs = { "data-key": data.n.key, "data-label": data.n.label };
   return (
-    <Frame lod={lod} id={id} testid="x-node" color={st.color} selected={data.selected} hover={data.hover} onPath={data.onPath} dim={data.dim} attrs={attrs} label={t.title}>
+    <Frame lod={lod} id={id} testid="x-node" color={st.color} selected={data.selected} hover={data.hover} onPath={data.onPath} attrs={attrs} label={t.title}>
       {lod === "card" ? (
         <>
           <Icon size={18} color={st.color} aria-hidden className="shrink-0" />

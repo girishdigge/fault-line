@@ -1,0 +1,14 @@
+/*
+ * Explorer graph selection and dimming (DS-D§7). The canvas wrapper (ExploreCanvas, `.fl-graph`) carries `graph-focus` while a node or a
+ * relationship is selected, or a node is hovered. Only the active node (`sel`), its neighbours (`hood`), the relationships that touch it
+ * (`lit`) and their labels (`data-lit`) are marked, so a selection changes those elements only; these rules dim everything else.
+ * Opacities follow DS-D§5.3: dimmed node .28, dimmed relationship .12. Dimming is not animated: a transition on every node would start
+ * one CSS transition, and four transition events, per dimmed element on each selection. In @layer components, after React Flow's
+ * @layer xyflow (order declared in index.css). No colour here: colours come from tokens.css and the graph style map (visual.ts).
+ */
+@layer components {
+  .fl-graph .react-flow__edge-path { opacity: .95; }
+  .graph-focus .react-flow__node:not(.hood):not(.sel) { opacity: .28; }
+  .graph-focus .react-flow__edge:not(.lit) .react-flow__edge-path { opacity: .12; }
+  .graph-focus .fl-edge-label:not([data-lit]) { opacity: .3; }
+}

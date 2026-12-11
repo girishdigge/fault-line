@@ -8,7 +8,7 @@ import { groupText } from "./content";
 import { Frame, useLod, useRenderCount } from "./Frame";
 export interface GroupData extends Record<string, unknown> {
   groupKey: string; bucket: SummaryBucket; /** unique members loaded so far */ loaded: number;
-  dim: boolean; selected: boolean; hover: boolean; onPath: boolean;
+  selected: boolean; hover: boolean; onPath: boolean;
 }
 export type GroupFlowNode = Node<GroupData, "group">;
 const HUE = "var(--text-3)";
@@ -17,7 +17,7 @@ export const GroupNode = memo(function GroupNode({ id, data }: NodeProps<GroupFl
   useRenderCount(id);
   const t = groupText(data.bucket, data.loaded);
   return (
-    <Frame lod={lod} id={id} testid="x-group" color={HUE} dashed selected={data.selected} hover={data.hover} onPath={data.onPath} dim={data.dim} attrs={{ "data-key": data.groupKey, "data-label": "Group" }} label={t.title}>
+    <Frame lod={lod} id={id} testid="x-group" color={HUE} dashed selected={data.selected} hover={data.hover} onPath={data.onPath} attrs={{ "data-key": data.groupKey, "data-label": "Group" }} label={t.title}>
       {lod === "card" ? (
         <>
           <Layers size={18} aria-hidden className="shrink-0 text-(--text-3)" />

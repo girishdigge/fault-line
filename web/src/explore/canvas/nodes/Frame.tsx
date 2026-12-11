@@ -16,9 +16,10 @@ export function useRenderCount(id: string): void {
     r[id] = (r[id] ?? 0) + 1;
   });
 }
+/** Dimming is not a prop: it is CSS on the React Flow wrapper (design/graph.css, DS-D§7), so a selection does not re-render dimmed nodes. */
 export interface FrameProps {
   lod: Lod; id: string; testid: string; color: string; dashed?: boolean;
-  selected: boolean; hover: boolean; onPath: boolean; dim: boolean;
+  selected: boolean; hover: boolean; onPath: boolean;
   /** Extra data-* attributes. */
   attrs?: Record<string, string | boolean>;
   /** Text of the always-readable label shown at the dot level for selected, hovered or path nodes. */
@@ -44,12 +45,11 @@ export function Frame(p: FrameProps) {
     borderTopStyle: p.dashed ? "dashed" : "solid", borderRightStyle: p.dashed ? "dashed" : "solid", borderBottomStyle: p.dashed ? "dashed" : "solid", borderLeftStyle: p.dashed ? "dashed" : "solid",
     borderTopWidth: w, borderRightWidth: w, borderBottomWidth: w, borderLeftWidth: p.dashed ? w : 4,
     borderTopColor: border, borderRightColor: border, borderBottomColor: border, borderLeftColor: p.dashed ? border : p.color,
-    opacity: p.dim ? 0.28 : 1,
     boxShadow: p.selected ? `0 0 0 3px ${GRAPH_COLOR.selectedGlow}` : p.hover ? `0 0 0 2px ${GRAPH_COLOR.idle}` : "none",
   };
   return (
-    <div data-testid={p.testid} data-lod={p.lod} data-selected={p.selected} data-dim={p.dim} {...p.attrs}
-      className="flex items-center gap-2 rounded-lg px-2 text-left transition-opacity" style={style}>
+    <div data-testid={p.testid} data-lod={p.lod} data-selected={p.selected} {...p.attrs}
+      className="flex items-center gap-2 rounded-lg px-2 text-left" style={style}>
       <Handle type="target" position={Position.Left} isConnectable={false} style={hid} />
       <Handle type="source" position={Position.Right} isConnectable={false} style={hid} />
       {p.children}

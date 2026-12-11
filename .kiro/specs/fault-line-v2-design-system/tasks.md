@@ -116,7 +116,7 @@
   - _Requirements: DS-R7.1–7.5_
   - _Design: DS-D§5.3_
 
-- [ ] DS-T7 Selection and dimming without whole-graph re-render
+- [-] DS-T7 Selection and dimming without whole-graph re-render
   - **Objective:** Implement the stable-object and className selection of DS-D§7.
   - **Depends on:** DS-T5, NX-T1.
   - **Scope / files:**

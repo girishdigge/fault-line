@@ -87,6 +87,13 @@
         "chatSessionId": "sess_61e7d27f-3390-49b0-8840-957861fdc22b",
         "timestamp": 1796956866806
       }
+    ],
+    "DS-T7 Selection and dimming without whole-graph re-render": [
+      {
+        "executionId": "fb18a288-22c4-47ee-bfe4-e94334f279c2",
+        "chatSessionId": "sess_4c04aafa-ccdb-4abd-967d-3cae8df4574e",
+        "timestamp": 1796957618652
+      }
     ]
   }
 }

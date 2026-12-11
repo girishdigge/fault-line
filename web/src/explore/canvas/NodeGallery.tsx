@@ -36,11 +36,11 @@ function Inner() {
     const base: Node[] = NODES.map((n, i): EntityFlowNode => ({
       id: n.key, type: "ent", position: pos(i), width: NODE_W, height: NODE_H, draggable: false,
       data: {
-        n, dim: false, selected: n.key === "n1", hover: false, onPath: n.key === "n3", more: n.key === "n2" ? 12 : null,
+        n, selected: n.key === "n1", hover: false, onPath: n.key === "n3", more: n.key === "n2" ? 12 : null,
         ctx: n.label === "Declaration" ? { labeler: "Example Pharma, Inc.", product: "Heparin Sodium" } : undefined,
       },
     }));
-    const group: GroupFlowNode = { id: "g1", type: "group", position: pos(NODES.length), width: NODE_W, height: NODE_H, draggable: false, data: { groupKey: "n1|g", bucket: BUCKET, loaded: 25, dim: false, selected: false, hover: false, onPath: false } };
+    const group: GroupFlowNode = { id: "g1", type: "group", position: pos(NODES.length), width: NODE_W, height: NODE_H, draggable: false, data: { groupKey: "n1|g", bucket: BUCKET, loaded: 25, selected: false, hover: false, onPath: false } };
     return [...base, group];
   }, []);
   return <ReactFlow nodes={nodes} edges={[]} nodeTypes={nodeTypes} defaultViewport={{ x: 20, y: 60, zoom: 1 }} minZoom={0.05} maxZoom={2.2} proOptions={{ hideAttribution: true }} nodesDraggable={false} nodesConnectable={false} />;

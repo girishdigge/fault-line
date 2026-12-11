@@ -5,6 +5,7 @@ import { App } from "./app/App";
 import "./design/tokens.css";
 import "./index.css";
 import "./design/components.css";
+import "./design/graph.css";
 import { acceptMessage } from "./lib/sse";
 import { getState } from "./lib/store";
 
