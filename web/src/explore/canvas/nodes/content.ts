@@ -1,6 +1,6 @@
 // Text content of node cards (DS-D§5.1). Pure: values come from the stored node, plus names of neighbours already loaded.
-import type { EntityLabel, ExploreEdge, ExploreNode } from "../../../../../shared/explore";
-import type { Facet, SummaryBucket } from "../../../../../shared/explore/neighbourhood";
+import type { EntityLabel, ExploreEdge, ExploreNode } from "../../../../../shared/explore.js";
+import type { Facet, SummaryBucket } from "../../../../../shared/explore/neighbourhood.js";
 export interface NodeContext {
   /** Declaration: the labeler and product names, when the loaded graph contains them. */
   labeler?: string | null; product?: string | null;

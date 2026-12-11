@@ -15,7 +15,9 @@ import { groupDrawn, isRefusal, refusalMessage } from "./state/budget";
 import { canRedo, canUndo, createHistory, push, redo, undo, type History } from "./state/history";
 import { addExpansion, collapse, emptyModel, EXPAND_SIG, expansionOffset, groupKey, hide, moreFor, open as openModel, relayout, setPath, type ActionResult, type GraphModel } from "./state/model";
 import { createSelectionStore } from "./state/selection";
-import { CATEGORY_STYLE, edgeCategory, NODE_STYLE } from "./visual";
+import { groupItems } from "./canvas/groups";
+import { Legend } from "./panels/Legend";
+import { NODE_STYLE } from "./visual";
 const LAYOUTS: { id: LayoutMode; label: string }[] = [{ id: "radial", label: "Radial" }, { id: "lr", label: "Left to right" }, { id: "tb", label: "Top to bottom" }, { id: "force", label: "Force" }];
 /** Presets resolve to stored keys (NX-R1.7); none sends free text. n898 is the establishment with DUNS 059140764 (F-01). */
 const PRESETS = [{ label: "North Cove establishment", key: "n898" }, { label: "Fenwal, Inc.", key: "n47" }, { label: "Docetaxel product", key: "n7431" }];
@@ -127,7 +129,7 @@ export function ExplorerView({ openKey, onOpened, active }: { openKey: string | 
   const shownNodes = neighbourhood ? visibleNodes.filter((n) => neighbourhood.has(n.key)) : visibleNodes;
   const shownEdges = neighbourhood ? visibleEdges.filter((e) => neighbourhood.has(e.source) && neighbourhood.has(e.target)) : visibleEdges;
   const typesPresent = ENTITY_LABELS.filter((l) => nodesAll.some((n) => n.label === l));
-  const relsPresent = RELATIONSHIP_TYPES.filter((t) => edgesAll.some((e) => e.type === t));
+  const groupLayer = groupItems({ groups: g.groups, positions: g.positions, drawn: (gr) => groupDrawn(g, gr), visibleParents: new Set(shownNodes.map((n) => n.key)) });
   const partial = [...g.groups.values()].filter((gr) => groupDrawn(g, gr));
   const hiddenCount = nodesAll.length - visibleNodes.length;
   const pathNodes = new Set(g.path?.found ? g.path.nodes.map((n) => n.key) : []);
@@ -151,21 +153,7 @@ export function ExplorerView({ openKey, onOpened, active }: { openKey: string | 
             })}
           </div>
           <h2 className="fl-h">Relationships</h2>
-          {relsPresent.length === 0 ? <p className="mb-4 text-[11px] text-(--text-3)">Legend is built from the relationships in view.</p> : null}
-          <div className="mb-3 flex flex-col gap-1" data-testid="x-legend">
-            {relsPresent.map((t) => {
-              const c = CATEGORY_STYLE[edgeCategory(t)];
-              const on = !hiddenRels.has(t);
-              return (
-                <label key={t} className="fl-check">
-                  <input type="checkbox" checked={on} onChange={() => setHiddenRels((cur) => { const n = new Set(cur); if (on) n.add(t); else n.delete(t); return n; })} />
-                  <svg width="26" height="8" aria-hidden><line x1="0" y1="4" x2="26" y2="4" stroke={c.color} strokeWidth="2" {...(c.dash ? { strokeDasharray: c.dash } : {})} /></svg>
-                  <span className="font-mono text-[10px]">{t}</span>
-                  <span className="ml-auto text-(--text-3)">{edgesAll.filter((e) => e.type === t).length}</span>
-                </label>
-              );
-            })}
-          </div>
+          <Legend nodes={shownNodes} edges={shownEdges} connectors={groupLayer.map((i) => ({ type: i.connector.type, count: i.connector.count }))} hiddenTypes={RELATIONSHIP_TYPES.filter((t) => hiddenRels.has(t) && edgesAll.some((e) => e.type === t))} onToggle={(t) => setHiddenRels((cur) => { const n = new Set(cur); if (n.has(t)) n.delete(t); else n.add(t); return n; })} />
           <p className="text-[10px] leading-snug text-(--text-3)">Arrows follow the stored direction. Unchecked relationship types are also left out of the next expansion.</p>
     </>
   );
@@ -244,7 +232,7 @@ export function ExplorerView({ openKey, onOpened, active }: { openKey: string | 
             <ReactFlowProvider>
               <ExploreCanvas
                 nodes={shownNodes} edges={shownEdges} positions={g.positions} selectedNode={selectedKey} selectedEdge={sel?.kind === "edge" ? sel.key : null} hovered={hover}
-                pathNodes={pathNodes} pathEdges={pathEdges} more={moreFor(g)} fitToken={fitToken} centerToken={center}
+                pathNodes={pathNodes} pathEdges={pathEdges} more={moreFor(g)} groups={groupLayer} fitToken={fitToken} centerToken={center}
                 onNode={selectNode} onEdge={(k) => setSel({ kind: "edge", key: k })} onClear={() => setSel(null)} onHover={setHover} onExpand={(k) => void expandNode(k)}
               />
             </ReactFlowProvider>

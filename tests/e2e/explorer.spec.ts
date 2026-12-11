@@ -53,12 +53,26 @@ test("search, open, expand, select edge, filter, back and reset", async ({ page 
   await page.getByTestId("x-expand").click();
   await expect(page.getByTestId("x-node")).toHaveCount(51);
   await page.screenshot({ path: `${SHOTS}/03-expanded-1440.png` });
-  // Edge selection shows stored direction.
+  // Edge selection shows stored direction. 50 edges are over the 30-edge limit and the fitted graph is below zoom 0.75 (DS-R2.2):
+  // the root's adjacent edges are unlabelled until the user zooms in to 0.75 or more.
+  const zoom = () => page.evaluate(() => parseFloat(/matrix\(([^,]+),/.exec(getComputedStyle(document.querySelector(".react-flow__viewport")!).transform)?.[1] ?? "NaN"));
+  expect(await zoom()).toBeLessThan(0.75);
+  await expect(page.getByTestId("x-edge-label")).toHaveCount(0);
+  for (let i = 0; i < 12 && (await zoom()) < 0.8; i++) {
+    const z = await zoom();
+    await page.locator(".react-flow__controls-zoomin").click();
+    await expect.poll(zoom).toBeGreaterThan(z);
+  }
+  await expect.poll(zoom).toBeGreaterThanOrEqual(0.75);
   const label = page.getByTestId("x-edge-label").first();
   await expect(label).toBeVisible();
-  await page.getByTestId("x-legend").getByText("AT").click(); // hide AT edges
+  // Substring "AT" also matches "Presentation connectors": address the stored AT row exactly. Hidden, it moves to the Hidden group.
+  await page.getByTestId("x-legend-stored").filter({ has: page.getByText("AT", { exact: true }) }).click(); // hide AT edges
   await expect(page.getByTestId("x-edge-label")).toHaveCount(0);
-  await page.getByTestId("x-legend").getByText("AT").click();
+  await expect(page.getByTestId("x-legend-hidden-type").getByText("AT", { exact: true })).toBeVisible();
+  await page.getByTestId("x-legend-hidden-type").filter({ has: page.getByText("AT", { exact: true }) }).click();
+  await expect(page.getByTestId("x-legend-stored").getByText("AT", { exact: true })).toBeVisible();
+  await expect(page.getByTestId("x-edge-label").first()).toBeVisible();
   await expect(page.getByTestId("x-back")).toBeEnabled();
   await page.getByTestId("x-back").click();
   await expect(page.getByTestId("x-node")).toHaveCount(26);

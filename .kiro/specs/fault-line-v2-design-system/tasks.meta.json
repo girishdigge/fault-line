@@ -75,6 +75,18 @@
         "chatSessionId": "sess_6cb7dfb1-cc89-417b-af40-ee5e356a2ae8",
         "timestamp": 1796921622250
       }
+    ],
+    "DS-T6 Edge grammar, presentation connectors and the generated legend": [
+      {
+        "executionId": "9c5712c5-9a66-4fe5-b6d9-8b89c83b960d",
+        "chatSessionId": "sess_61e7d27f-3390-49b0-8840-957861fdc22b",
+        "timestamp": 1796921736978
+      },
+      {
+        "executionId": "2ec17a1a-02b2-46d7-b7d6-cd8669ca469b",
+        "chatSessionId": "sess_61e7d27f-3390-49b0-8840-957861fdc22b",
+        "timestamp": 1796956866806
+      }
     ]
   }
 }

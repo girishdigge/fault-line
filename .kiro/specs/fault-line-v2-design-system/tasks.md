@@ -100,7 +100,7 @@
   - _Requirements: DS-R2.2, DS-R5.1–5.5, DS-R6.1–6.4, NX-R2.4_
   - _Design: DS-D§5.1, DS-D§5.2, DS-D§6_
 
-- [ ] DS-T6 Edge grammar, presentation connectors and the generated legend
+- [x] DS-T6 Edge grammar, presentation connectors and the generated legend
   - **Objective:** Category dash patterns, a distinct connector style, and a legend built from the visible graph.
   - **Depends on:** DS-T5.
   - **Scope / files:** `web/src/explore/canvas/edges/*.tsx` (including `ConnectorEdge.tsx`) and `web/src/explore/panels/Legend.tsx`.
@@ -112,6 +112,7 @@
     - (e) Edge labels are hidden below zoom 0.75 unless selected, hovered or on the path.
   - **Tests:** `tests/explore/legend.test.ts`; `tests/ui/graph-edges.spec.ts`.
   - **Completion evidence:** test output.
+  - **Completion note:** accepted on (a)–(e). Results: typecheck passed; `edge-labels.test.ts` 32/32, `legend.test.ts` 7/7, `groups.test.ts` 12/12, `graph-strokes.test.ts` 24/24, `contrast.test.ts` 41/41; `graph-edges.spec.ts` 17/17 (85/85 with `--repeat-each 5`); `tests/e2e/explorer.spec.ts` and `explorer-search.spec.ts` 13/13. Known limitations: the full project suite was not run; no screenshots were archived; typed connectors are unit-tested only, because the live expand route produces mixed connectors (no type or direction, aggregate `totalMatching` count); rendered dash patterns are checked for AT and the presentation connector, and every category is covered by unit tests.
   - _Requirements: DS-R7.1–7.5_
   - _Design: DS-D§5.3_
 

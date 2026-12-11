@@ -2,7 +2,7 @@
 // This is the single graph style map. With web/src/design/tokens.css it is the only place in web/src that may hold a
 // literal colour (DS-R1.3).
 import { Building2, CalendarDays, FileText, Files, FlaskConical, Factory, Package, Pill, ScrollText, TriangleAlert, type LucideIcon } from "lucide-react";
-import type { EntityLabel, RelationshipType } from "../../../shared/explore";
+import type { EntityLabel, RelationshipType } from "../../../shared/explore.js";
 /**
  * Resolved values of the design tokens the graph needs as plain strings: React Flow marker and MiniMap colours, inline
  * styles and SVG attributes take a value, not a class. Keys are token names without the leading `--`. Each value must equal
@@ -15,6 +15,7 @@ export const TOKEN = {
   border: "#2a3b4e",
   "border-interactive": "#6f8499",
   "text-2": "#b8c7d6",
+  "text-3": "#8aa0b5",
   accent: "#2dd4bf",
   caution: "#f5b84a",
   "ent-establishment": "#2dd4bf",
@@ -63,3 +64,5 @@ export const CATEGORY_STYLE: Record<EdgeCategory, { dash: string | undefined; co
   other: { dash: "1 3", color: TOKEN["ent-misc"], name: "other (fine dots)" },
 };
 export const edgeCategory = (t: RelationshipType): EdgeCategory => CATEGORY[t];
+/** Presentation connector (DS-D§5.3, DS-R7.4): a drawn stand-in for a group of undrawn relationships. Never a stored relationship. */
+export const CONNECTOR_STYLE = { dash: "12 3 3 3", color: TOKEN["text-3"], name: "presentation connector (double dash)" } as const;

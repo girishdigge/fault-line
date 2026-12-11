@@ -130,7 +130,7 @@ describe("DS-R1.4 boundary contrast >= 3:1 on surface-0 (owner ruling)", () => {
     expect(read("web/src/explore/TemporalView.tsx")).toMatch(/<line[^>]*className="stroke-\(--border-interactive\)"/);
     const canvas = read("web/src/explore/ExploreCanvas.tsx");
     expect(read("web/src/explore/canvas/nodes/Frame.tsx")).toMatch(/:\s*GRAPH_COLOR\.idle;/); // node border colour (moved with the node components, DS-T5)
-    expect(canvas).toMatch(/borderColor: data\.selected \? GRAPH_COLOR\.selected : GRAPH_COLOR\.idle/); // edge label
+    expect(read("web/src/explore/canvas/edges/LabelChip.tsx")).toMatch(/borderColor: selected \? GRAPH_COLOR\.selected : GRAPH_COLOR\.idle/); // edge label (moved with the edge components, DS-T6)
     expect(canvas).toMatch(/border: `1px solid \$\{GRAPH_COLOR\.idle\}`/); // MiniMap
   });
   it("logs decorative --border ratios without asserting 3:1", () => {

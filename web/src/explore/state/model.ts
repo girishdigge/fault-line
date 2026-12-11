@@ -24,6 +24,8 @@ export type ActionResult = GraphModel | Refusal;
 export const groupKey = (parent: string, sigKey: string): string => `${parent}|${sigKey}`;
 /** Bridge key of the vNext `expand` route: one pseudo-group per expanded node, replaced by real groups in NX-T4. */
 export const EXPAND_SIG = "expand";
+/** True for the bridge group, whose bucket type and direction are placeholders (see addExpansion). */
+export const isMixedGroup = (g: { bucket: { sigKey: string } }): boolean => g.bucket.sigKey === EXPAND_SIG;
 export const emptyModel = (layout: LayoutMode = "radial"): GraphModel => ({
   nodes: new Map(), edges: new Map(), groups: new Map(), deferred: new Map(), positions: new Map(), hidden: new Set(), focus: null, layout,
   filters: { types: new Set(), rels: new Set() }, path: null, origin: null,
@@ -64,7 +66,8 @@ export function addSummary(m: GraphModel, s: NeighbourhoodSummary): ActionResult
   }
   const deferred = new Map(m.deferred);
   deferred.set(s.center.key, [...s.firstRing.deferred]);
-  const placed = place(place(m.positions, s.center.key, f.nodes.filter((n) => n.key !== s.center.key)), s.center.key, groupNodes);
+  // One batch: members and groups share rings, so a group is never stacked on a member.
+  const placed = place(m.positions, s.center.key, [...f.nodes.filter((n) => n.key !== s.center.key), ...groupNodes]);
   const positions = m.positions.has(s.center.key) ? placed : new Map(placed).set(s.center.key, { x: 0, y: 0 });
   return guard(m, { ...m, ...base, groups, deferred, positions, focus: m.focus ?? s.center.key });
 }
@@ -92,7 +95,11 @@ export function addGroupPage(m: GraphModel, page: GroupPage): ActionResult {
   const next: GraphModel = { ...m, ...base, groups, positions: place(m.positions, m.positions.has(page.group) ? page.group : g.parent, f.nodes) };
   return guard(m, next);
 }
-/** Bridge for the vNext `expand` route until NX-T4: reconciles by key and pages per (node, "expand") group key. */
+/**
+ * Bridge for the vNext `expand` route until NX-T4: reconciles by key and pages per (node, "expand") group key.
+ * The route is called with dir=any and returns every matching type and direction (service.ts `expand`, templates ex_expand), so the one group
+ * here is the mixed remainder of the expansion. Its bucket type and direction are placeholders: `isMixedGroup` marks it, and nothing may present them as stored facts.
+ */
 export function addExpansion(m: GraphModel, r: ExpandResponse): ActionResult {
   const f = fresh(m, [r.center, ...r.nodes], r.edges);
   const base = absorb(m, f, r.provenance);
@@ -101,8 +108,12 @@ export function addExpansion(m: GraphModel, r: ExpandResponse): ActionResult {
   const members = new Set(prev?.members ?? []);
   for (const n of r.nodes) members.add(n.key);
   const bucket: SummaryBucket = prev?.bucket ?? { signature: { type: r.edges[0]?.type ?? "AT", direction: "out", neighbour: r.center.label, facet: null }, sigKey: EXPAND_SIG, title: "More relationships", count: r.totalMatching };
-  const groups = new Map(m.groups).set(key, { parent: r.center.key, bucket: { ...bucket, count: r.totalMatching }, members, loaded: members.size, nextOffset: Math.max(prev?.nextOffset ?? 0, r.offset + r.returned) });
-  const positions = place(m.positions, r.center.key, f.nodes.filter((n) => n.key !== r.center.key));
+  const rec: GroupRecord = { parent: r.center.key, bucket: { ...bucket, count: r.totalMatching }, members, loaded: members.size, nextOffset: Math.max(prev?.nextOffset ?? 0, r.offset + r.returned) };
+  const groups = new Map(m.groups).set(key, rec);
+  // A newly drawn group is placed in the same batch as the new members, so the ring spacing keeps them apart. A positioned group never moves.
+  const fresh0 = f.nodes.filter((n) => n.key !== r.center.key);
+  const drawnNew = groupDrawn({ ...m, groups, hidden: m.hidden }, rec) && !m.positions.has(key);
+  const positions = place(m.positions, r.center.key, drawnNew ? [...fresh0, pseudo(key, bucket.signature.neighbour, bucket.title)] : fresh0);
   return guard(m, { ...m, ...base, groups, positions: positions.has(r.center.key) ? positions : new Map(positions).set(r.center.key, { x: 0, y: 0 }) });
 }
 /** Next offset to request for the vNext expansion of `key`. */
